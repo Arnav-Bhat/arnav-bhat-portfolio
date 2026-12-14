@@ -11,12 +11,25 @@ import {
 } from "@/content/network";
 
 export function NetworkChapter() {
-  const [selectedId, setSelectedId] = useState<string>("proj-kip");
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [activeClusterFilter, setActiveClusterFilter] = useState<
     NetworkClusterId | "all"
   >("all");
 
+  function select(id: string | null) {
+    setHoveredId(null);
+    setSelectedId((current) => (current === id ? null : id));
+  }
+  function filter(cluster: NetworkClusterId | "all") {
+    setActiveClusterFilter(cluster);
+    setHoveredId(null);
+    if (
+      cluster !== "all" &&
+      NETWORK_NODES.find((n) => n.id === selectedId)?.cluster !== cluster
+    )
+      setSelectedId(null);
+  }
   const focusId = hoveredId ?? selectedId;
 
   const connectedMap = useMemo(() => {
@@ -29,24 +42,20 @@ export function NetworkChapter() {
     return map;
   }, []);
 
-  const focusNode =
-    NETWORK_NODES.find((n) => n.id === selectedId) ?? NETWORK_NODES[0];
-
-  const focusConnections = useMemo(
-    () =>
-      NETWORK_EDGES.filter(
-        (e) => e.from === focusNode.id || e.to === focusNode.id,
-      ),
-    [focusNode.id],
+  const focusNode = NETWORK_NODES.find((n) => n.id === selectedId);
+  const focusConnections = NETWORK_EDGES.filter(
+    (e) => e.from === selectedId || e.to === selectedId,
   );
-
-  const activeSet = connectedMap.get(focusId) ?? new Set<string>();
+  const activeSet = focusId ? connectedMap.get(focusId) : undefined;
 
   return (
     <section
+      onKeyDown={(e) => {
+        if (e.key === "Escape") select(null);
+      }}
       id="network"
       aria-labelledby="network-heading"
-      className="relative z-10 scroll-mt-20 border-t border-[#263449]/60 bg-[#080D16]/95 py-24 sm:py-28"
+      className="relative z-10 border-t border-[#263449]/60 bg-[#080D16]/95 py-24 sm:py-28"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
@@ -58,12 +67,11 @@ export function NetworkChapter() {
               id="network-heading"
               className="display-chapter mt-3 font-bold text-[#F8FAFC]"
             >
-              Capabilities anchored in shipped systems.
+              Skills in practice.
             </h2>
             <p className="mt-3 text-base leading-relaxed text-[#CBD5E1]">
-              Every edge in this constellation reflects verified repository
-              usage rather than arbitrary proficiency scores. Hover or select a
-              node to trace how technologies combine across projects.
+              Choose a skill or project to trace its connections. Select it
+              again to clear.
             </p>
           </div>
 
@@ -75,7 +83,8 @@ export function NetworkChapter() {
           >
             <button
               type="button"
-              onClick={() => setActiveClusterFilter("all")}
+              aria-pressed={activeClusterFilter === "all"}
+              onClick={() => filter("all")}
               className={`rounded-md px-3 py-1.5 font-[family-name:var(--font-mono)] text-xs transition-colors ${
                 activeClusterFilter === "all"
                   ? "bg-[#67E8F9] font-semibold text-[#05070B]"
@@ -88,10 +97,11 @@ export function NetworkChapter() {
               <button
                 key={cid}
                 type="button"
-                onClick={() => setActiveClusterFilter(cid)}
+                aria-pressed={activeClusterFilter === cid}
+                onClick={() => filter(cid)}
                 className={`rounded-md px-3 py-1.5 font-[family-name:var(--font-mono)] text-xs transition-colors ${
                   activeClusterFilter === cid
-                    ? "bg-[#6366F1] font-semibold text-[#F8FAFC]"
+                    ? "bg-[#4F46E5] font-semibold text-[#F8FAFC]"
                     : "border border-[#263449] bg-[#0B1220] text-[#CBD5E1] hover:border-[#6366F1]/60"
                 }`}
               >
@@ -102,13 +112,17 @@ export function NetworkChapter() {
         </div>
 
         {/* Desktop Interactive SVG Constellation + Context Panel */}
-        <div className="mt-10 grid gap-6 lg:grid-cols-12 lg:items-start">
+        <div className="mt-10 grid gap-6 lg:grid-cols-12 lg:items-stretch">
           {/* Interactive Graph (Visible on md+ screens; clean HTML list also available below/on mobile) */}
           <div className="hidden rounded-2xl border border-[#263449] bg-[#05070B] p-4 md:block lg:col-span-8">
             <svg
               viewBox="0 0 1000 560"
               className="h-auto w-full"
-              role="img"
+              role="group"
+              onClick={(e) => {
+                if (!(e.target as Element).closest("g[role=button]"))
+                  select(null);
+              }}
               aria-label="Interactive capability graph connecting Applied AI, Engineering, and Data Intelligence to projects"
             >
               {/* Cluster Subtle Guide Labels */}
@@ -173,7 +187,7 @@ export function NetworkChapter() {
                     y1={fromNode.y}
                     x2={toNode.x}
                     y2={toNode.y}
-                    stroke={isHighlighted ? "#67E8F9" : "#263449"}
+                    stroke={isHighlighted ? "#67E8F9" : "#34465D"}
                     strokeWidth={isHighlighted ? 2.1 : 1.1}
                     strokeOpacity={
                       !clusterMatch ? 0.14 : isHighlighted ? 0.92 : 0.55
@@ -186,7 +200,7 @@ export function NetworkChapter() {
               {NETWORK_NODES.map((node) => {
                 const isProject = node.cluster === "projects";
                 const isSelected = node.id === selectedId;
-                const isConnected = activeSet.has(node.id);
+                const isConnected = !activeSet || activeSet.has(node.id);
                 const clusterMatch =
                   activeClusterFilter === "all" ||
                   node.cluster === activeClusterFilter;
@@ -197,22 +211,39 @@ export function NetworkChapter() {
                     key={node.id}
                     transform={`translate(${node.x}, ${node.y})`}
                     style={{ cursor: "pointer" }}
-                    tabIndex={0}
+                    tabIndex={clusterMatch ? 0 : -1}
+                    aria-disabled={!clusterMatch}
                     role="button"
                     aria-label={`${node.label} (${CLUSTER_META[node.cluster].label})`}
                     aria-pressed={isSelected}
-                    onMouseEnter={() => setHoveredId(node.id)}
-                    onMouseLeave={() => setHoveredId(null)}
-                    onFocus={() => setHoveredId(node.id)}
-                    onBlur={() => setHoveredId(null)}
-                    onClick={() => setSelectedId(node.id)}
+                    onPointerEnter={(e) => {
+                      if (e.pointerType === "mouse" && clusterMatch)
+                        setHoveredId(node.id);
+                    }}
+                    onPointerLeave={() => setHoveredId(null)}
+                    onClick={() => {
+                      if (clusterMatch) select(node.id);
+                    }}
                     onKeyDown={(e) => {
                       if (e.key === "Enter" || e.key === " ") {
                         e.preventDefault();
-                        setSelectedId(node.id);
+                        if (clusterMatch) select(node.id);
                       }
                     }}
                   >
+                    <circle
+                      className="focus-ring"
+                      r={isProject ? 32 : 24}
+                      strokeDasharray="4 3"
+                      fill="transparent"
+                    />
+                    {isSelected && (
+                      <circle
+                        r={isProject ? 29 : 21}
+                        stroke="#67e8f9"
+                        fill="none"
+                      />
+                    )}
                     <circle
                       r={isProject ? 24 : 16}
                       fill="#0B1220"
@@ -226,10 +257,10 @@ export function NetworkChapter() {
                       opacity={!clusterMatch ? 0.25 : 1}
                     />
                     <text
-                      y={isProject ? 40 : 30}
+                      y={isProject ? 48 : 40}
                       textAnchor="middle"
                       fill={isConnected ? "#F8FAFC" : "#94A3B8"}
-                      fontSize={isProject ? "13" : "11.5"}
+                      fontSize={isProject ? "17" : "16"}
                       fontWeight={isProject || isSelected ? "600" : "400"}
                       opacity={!clusterMatch ? 0.3 : 1}
                     >
@@ -242,71 +273,110 @@ export function NetworkChapter() {
           </div>
 
           {/* Context Inspector Panel */}
-          <div className="rounded-2xl border border-[#263449] bg-[#0B1220] p-6 lg:col-span-4">
-            <div className="flex items-center justify-between">
-              <span
-                className="font-[family-name:var(--font-mono)] text-xs uppercase tracking-wider"
-                style={{ color: CLUSTER_META[focusNode.cluster].accent }}
-              >
-                {CLUSTER_META[focusNode.cluster].label}
-              </span>
-              <span className="font-[family-name:var(--font-mono)] text-[11px] text-[#94A3B8]">
-                {focusConnections.length} links
-              </span>
-            </div>
+          <div
+            className="inspector rounded-2xl border border-[#263449] bg-[#0B1220] p-5 lg:col-span-4"
+            aria-live="polite"
+          >
+            {focusNode ? (
+              <>
+                <button
+                  className="clear-selection"
+                  onClick={() => select(null)}
+                >
+                  Clear selection
+                </button>
+                <div className="flex items-center justify-between">
+                  <span
+                    className="font-[family-name:var(--font-mono)] text-xs uppercase tracking-wider"
+                    style={{ color: CLUSTER_META[focusNode.cluster].accent }}
+                  >
+                    {CLUSTER_META[focusNode.cluster].label}
+                  </span>
+                  <span className="font-[family-name:var(--font-mono)] text-[11px] text-[#94A3B8]">
+                    {focusConnections.length} links
+                  </span>
+                </div>
 
-            <h3 className="mt-2 font-[family-name:var(--font-display)] text-2xl font-bold text-[#F8FAFC]">
-              {focusNode.label}
-            </h3>
+                <h3 className="mt-2 font-[family-name:var(--font-display)] text-2xl font-bold text-[#F8FAFC]">
+                  {focusNode.label}
+                </h3>
 
-            <p className="mt-3 text-sm leading-relaxed text-[#CBD5E1]">
-              {focusNode.summary}
-            </p>
+                <p className="mt-3 text-sm leading-relaxed text-[#CBD5E1]">
+                  {focusNode.summary}
+                </p>
 
-            {focusNode.href && (
-              <Link
-                href={focusNode.href}
-                className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-[#67E8F9] px-3.5 py-2 text-xs font-semibold text-[#05070B] hover:bg-[#22D3EE]"
-              >
-                <span>Open Case Study</span>
-                <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
+                {focusNode.href && (
+                  <Link
+                    href={focusNode.href}
+                    className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-[#67E8F9] px-3.5 py-2 text-xs font-semibold text-[#05070B] hover:bg-[#22D3EE]"
+                  >
+                    <span>Open Case Study</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
+                )}
+
+                <div className="mt-6 border-t border-[#263449] pt-4">
+                  <p className="mb-2.5 font-[family-name:var(--font-mono)] text-[11px] uppercase tracking-wider text-[#94A3B8]">
+                    Verified Connections
+                  </p>
+                  <ul
+                    className="max-h-52 space-y-2 overflow-y-auto pr-1 text-sm"
+                    key={focusNode.id}
+                  >
+                    {focusConnections.map((edge, idx) => {
+                      const targetId =
+                        edge.from === focusNode.id ? edge.to : edge.from;
+                      const target = NETWORK_NODES.find(
+                        (n) => n.id === targetId,
+                      );
+                      if (!target) return null;
+                      return (
+                        <li
+                          key={`${target.id}-${idx}`}
+                          className="rounded-lg border border-[#263449] bg-[#080D16] p-2.5"
+                        >
+                          <button
+                            type="button"
+                            onClick={() => {
+                              filter("all");
+                              select(target.id);
+                            }}
+                            className="font-semibold text-[#67E8F9] hover:underline"
+                          >
+                            {target.label}
+                          </button>
+                          <p className="mt-0.5 text-[#94A3B8]">
+                            {edge.evidence}
+                          </p>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              </>
+            ) : (
+              <div className="neutral">
+                <p className="kicker">Connection map</p>
+                <h3>
+                  {activeClusterFilter === "all"
+                    ? "Across three projects"
+                    : CLUSTER_META[activeClusterFilter].label}
+                </h3>
+                <p>
+                  {activeClusterFilter === "all"
+                    ? "The same tool can play different roles. Choose FastAPI to see how each project uses it, or explore a different connection."
+                    : CLUSTER_META[activeClusterFilter].description}
+                </p>
+              </div>
             )}
-
-            <div className="mt-6 border-t border-[#263449] pt-4">
-              <p className="mb-2.5 font-[family-name:var(--font-mono)] text-[11px] uppercase tracking-wider text-[#94A3B8]">
-                Verified Connections
-              </p>
-              <ul className="max-h-[260px] space-y-2 overflow-y-auto pr-1 text-xs">
-                {focusConnections.map((edge, idx) => {
-                  const targetId =
-                    edge.from === focusNode.id ? edge.to : edge.from;
-                  const target = NETWORK_NODES.find((n) => n.id === targetId);
-                  if (!target) return null;
-                  return (
-                    <li
-                      key={`${target.id}-${idx}`}
-                      className="rounded-lg border border-[#263449] bg-[#080D16] p-2.5"
-                    >
-                      <button
-                        type="button"
-                        onClick={() => setSelectedId(target.id)}
-                        className="font-semibold text-[#67E8F9] hover:underline"
-                      >
-                        {target.label}
-                      </button>
-                      <p className="mt-0.5 text-[#94A3B8]">{edge.evidence}</p>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
           </div>
         </div>
 
         {/* Accessible Cluster Cards (Primary view on mobile, semantic complement on desktop) */}
-        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="clusters mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {(Object.keys(CLUSTER_META) as NetworkClusterId[]).map((cid) => {
+            if (activeClusterFilter !== "all" && activeClusterFilter !== cid)
+              return null;
             const nodesInCluster = NETWORK_NODES.filter(
               (n) => n.cluster === cid,
             );
@@ -330,7 +400,14 @@ export function NetworkChapter() {
                     <button
                       key={node.id}
                       type="button"
-                      onClick={() => setSelectedId(node.id)}
+                      aria-pressed={selectedId === node.id}
+                      onClick={() => {
+                        select(node.id);
+                        if (!matchMedia("(min-width: 64rem)").matches)
+                          document
+                            .querySelector(".inspector")
+                            ?.scrollIntoView({ block: "nearest" });
+                      }}
                       className={`rounded px-2.5 py-1 font-[family-name:var(--font-mono)] text-[11px] transition-colors ${
                         selectedId === node.id
                           ? "bg-[#67E8F9] font-semibold text-[#05070B]"

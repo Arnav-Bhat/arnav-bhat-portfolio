@@ -1,180 +1,114 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import { Canvas } from "@react-three/fiber";
-import { DESIGN_TOKENS } from "@/lib/design-tokens";
-import { scrollState } from "@/lib/scroll-store";
+import { Component, useState, type ReactNode } from "react";
+import dynamic from "next/dynamic";
 import { useExperiencePreferences } from "@/hooks/useExperiencePreferences";
-import { IntelligenceCore } from "./IntelligenceCore";
 
-/**
- * Polished static/SVG architectural backdrop shown in Lite mode, Reduced Motion,
- * or whenever WebGL is unavailable or context is lost.
- */
-function ArchitecturalCoreFallback({
-  reason,
-}: {
-  reason: "lite" | "fallback";
-}) {
-  return (
-    <div
-      className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
-      aria-hidden="true"
-      data-testid="intelligence-core-fallback"
-      data-mode={reason}
-    >
-      <div
-        className="absolute inset-0"
-        style={{
-          background:
-            "radial-gradient(circle at 72% 38%, rgba(34, 211, 238, 0.11), transparent 46%), radial-gradient(circle at 22% 72%, rgba(99, 102, 241, 0.09), transparent 44%), #05070B",
-        }}
-      />
-      <div className="bg-architectural-grid absolute inset-0 opacity-45" />
-      <svg
-        className="absolute right-[-12%] top-[10%] h-[520px] w-[520px] opacity-40 md:right-[6%] md:h-[640px] md:w-[640px]"
-        viewBox="0 0 600 600"
-        fill="none"
-      >
-        <circle
-          cx="300"
-          cy="300"
-          r="240"
-          stroke="#263449"
-          strokeWidth="1"
-          strokeDasharray="4 6"
-        />
-        <ellipse
-          cx="300"
-          cy="300"
-          rx="210"
-          ry="92"
-          transform="rotate(-24 300 300)"
-          stroke="#67E8F9"
-          strokeOpacity="0.45"
-          strokeWidth="1.2"
-        />
-        <ellipse
-          cx="300"
-          cy="300"
-          rx="210"
-          ry="92"
-          transform="rotate(34 300 300)"
-          stroke="#6366F1"
-          strokeOpacity="0.5"
-          strokeWidth="1.2"
-        />
-        <polygon
-          points="300,192 394,246 394,354 300,408 206,354 206,246"
-          stroke="#CBD5E1"
-          strokeOpacity="0.32"
-          strokeWidth="1.2"
-        />
-        <circle cx="300" cy="300" r="36" fill="#22D3EE" fillOpacity="0.18" />
-        <circle cx="300" cy="300" r="6" fill="#67E8F9" />
-      </svg>
-    </div>
-  );
+const Scene = dynamic(() => import("./Scene"), { ssr: false });
+class SceneBoundary extends Component<
+  { children: ReactNode; onFailure: () => void },
+  { failed: boolean }
+> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidCatch() {
+    this.props.onFailure();
+  }
+  render() {
+    return this.state.failed ? null : this.props.children;
+  }
 }
 
 export function IntelligenceCanvas() {
-  const {
-    resolvedTier,
-    prefersReducedMotion,
-    webglSupported,
-    webglFailed,
-    markWebglFailed,
-    reportFrameTimeMs,
-  } = useExperiencePreferences();
-
-  const [mountedForScene, setMountedForScene] = useState(false);
-  const [tabVisible, setTabVisible] = useState(true);
-
-  // Defer WebGL initialization until first interaction or idle post-paint so LCP/TBT remain fast.
-  useEffect(() => {
-    let activated = false;
-    const activate = () => {
-      if (activated) return;
-      activated = true;
-      setMountedForScene(true);
-    };
-
-    const timeoutId = window.setTimeout(activate, 2400);
-    window.addEventListener("pointerdown", activate, {
-      once: true,
-      passive: true,
-    });
-    window.addEventListener("scroll", activate, { once: true, passive: true });
-    window.addEventListener("keydown", activate, { once: true, passive: true });
-
-    const onVisibility = () => {
-      setTabVisible(document.visibilityState === "visible");
-    };
-    document.addEventListener("visibilitychange", onVisibility);
-
-    return () => {
-      window.clearTimeout(timeoutId);
-      window.removeEventListener("pointerdown", activate);
-      window.removeEventListener("scroll", activate);
-      window.removeEventListener("keydown", activate);
-      document.removeEventListener("visibilitychange", onVisibility);
-    };
-  }, []);
-
-  // Track subtle pointer coordinates for fine-pointer devices only.
-  useEffect(() => {
-    const finePointer = window.matchMedia("(pointer: fine)").matches;
-    if (!finePointer || prefersReducedMotion) return;
-
-    const onPointerMove = (e: PointerEvent) => {
-      scrollState.pointerX = (e.clientX / window.innerWidth) * 2 - 1;
-      scrollState.pointerY = (e.clientY / window.innerHeight) * 2 - 1;
-    };
-    window.addEventListener("pointermove", onPointerMove, { passive: true });
-    return () => window.removeEventListener("pointermove", onPointerMove);
-  }, [prefersReducedMotion]);
-
-  if (!webglSupported || webglFailed) {
-    return <ArchitecturalCoreFallback reason="fallback" />;
-  }
-
-  if (resolvedTier === "lite" || !mountedForScene) {
-    return <ArchitecturalCoreFallback reason="lite" />;
-  }
-
-  const maxDpr = DESIGN_TOKENS.qualityTiers[resolvedTier].maxDpr;
-
+  const { resolvedTier, markWebglFailed, activeChapter } =
+    useExperiencePreferences();
+  const [ready, setReady] = useState(false);
+  const lite = resolvedTier === "lite";
+  const visible = activeChapter < 3 || activeChapter >= 6;
   return (
     <div
-      className="pointer-events-none fixed inset-0 z-0"
+      className="core-backdrop"
+      data-end={activeChapter === 7}
       aria-hidden="true"
-      data-testid="intelligence-core-canvas"
-      data-tier={resolvedTier}
     >
-      <Canvas
-        dpr={[1, maxDpr]}
-        frameloop={tabVisible ? "always" : "never"}
-        camera={{ position: [0, 0, 6.4], fov: 42, near: 0.1, far: 60 }}
-        gl={{
-          antialias: resolvedTier === "high",
-          alpha: true,
-          powerPreference: "high-performance",
-        }}
-        onCreated={({ gl }) => {
-          const dom = gl.domElement;
-          const handleContextLost = (e: Event) => {
-            e.preventDefault();
-            markWebglFailed();
-          };
-          dom.addEventListener("webglcontextlost", handleContextLost, false);
-        }}
+      <div
+        className="optics"
+        data-testid="intelligence-core-fallback"
+        hidden={ready && !lite}
       >
-        <IntelligenceCore
-          tier={resolvedTier}
-          reducedMotion={prefersReducedMotion}
-          onFrameTimeMs={reportFrameTimeMs}
-        />
-      </Canvas>
+        <svg viewBox="0 0 600 600" fill="none">
+          <defs>
+            <radialGradient id="lens" cx=".65" cy=".32" r=".74">
+              <stop stopColor="#d8feff" />
+              <stop offset=".25" stopColor="#28d8ee" />
+              <stop offset=".64" stopColor="#312e81" />
+              <stop offset="1" stopColor="#05070b" />
+            </radialGradient>
+            <linearGradient id="orbit">
+              <stop stopColor="#67e8f9" />
+              <stop offset=".55" stopColor="#396a9b" />
+              <stop offset="1" stopColor="#8880ff" />
+            </linearGradient>
+          </defs>
+          <circle
+            cx="300"
+            cy="300"
+            r="255"
+            stroke="#37506a"
+            strokeDasharray="1 6"
+            strokeWidth="2"
+          />
+          <g className="orbital">
+            {[25, 82, 140].map((deg, i) => (
+              <g
+                key={deg}
+                transform={"rotate(" + deg + " 300 300)"}
+                stroke="url(#orbit)"
+              >
+                <ellipse
+                  cx="300"
+                  cy="300"
+                  rx="246"
+                  ry={95 + i * 16}
+                  strokeWidth="1.6"
+                />
+                <ellipse
+                  cx="300"
+                  cy="300"
+                  rx="231"
+                  ry={88 + i * 16}
+                  opacity=".42"
+                />
+                <circle cx="546" cy="300" r="5" fill="#c8fbff" />
+              </g>
+            ))}
+            <circle
+              cx="300"
+              cy="300"
+              r="134"
+              stroke="#67e8f9"
+              strokeDasharray="2 10"
+            />
+            <circle cx="300" cy="300" r="81" fill="url(#lens)" />
+            {[0, 30, 60, 90, 120, 150].map((a) => (
+              <path
+                key={a}
+                transform={"rotate(" + a + " 300 300)"}
+                d="M300 188 397 356H203Z"
+                stroke="url(#orbit)"
+                opacity=".62"
+              />
+            ))}
+          </g>
+        </svg>
+      </div>
+      {!lite && (
+        <SceneBoundary onFailure={markWebglFailed}>
+          <Scene visible={visible} onReady={setReady} />
+        </SceneBoundary>
+      )}
     </div>
   );
 }

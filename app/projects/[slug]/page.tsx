@@ -1,3 +1,6 @@
+import { Suspense } from "react";
+import { SiteNavbar } from "@/components/navigation/SiteNavbar";
+import { siteUrl } from "@/lib/site";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { OWNER } from "@/content/owner";
@@ -28,15 +31,39 @@ export async function generateMetadata({
     alternates: {
       canonical: `/projects/${project.slug}`,
     },
+    twitter: {
+      card: "summary_large_image",
+      title: project.title + " — Arnav Bhat",
+      description: project.tagline,
+      images: ["/opengraph-image"],
+    },
     openGraph: {
+      images: ["/opengraph-image"],
+      type: "website",
       title: `${project.title} — Arnav Bhat`,
       description: project.tagline,
-      url: `${OWNER.siteUrl}/projects/${project.slug}`,
+      url: `${siteUrl}/projects/${project.slug}`,
     },
   };
 }
 
-export default async function ProjectCaseStudyPage({ params }: PageProps) {
+export default function ProjectCaseStudyPage({ params }: PageProps) {
+  return (
+    <>
+      <SiteNavbar isHomePage={false} />
+      <Suspense
+        fallback={
+          <main id="main-content" className="wrap pt-32" role="status">
+            Loading case study…
+          </main>
+        }
+      >
+        <Study params={params} />
+      </Suspense>
+    </>
+  );
+}
+async function Study({ params }: PageProps) {
   const { slug } = await params;
   const project = getProjectBySlug(slug);
   if (!project) {
@@ -45,10 +72,10 @@ export default async function ProjectCaseStudyPage({ params }: PageProps) {
 
   const softwareJsonLd = {
     "@context": "https://schema.org",
-    "@type": "SoftwareApplication",
+    "@type": "SoftwareSourceCode",
     name: project.title,
     description: project.tagline,
-    applicationCategory: "DeveloperApplication",
+
     operatingSystem: "Cross-platform",
     author: {
       "@type": "Person",
@@ -63,7 +90,7 @@ export default async function ProjectCaseStudyPage({ params }: PageProps) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(softwareJsonLd) }}
       />
-      <CaseStudyView project={project} />
+      <CaseStudyView key={slug} project={project} />
     </>
   );
 }

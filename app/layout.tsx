@@ -1,3 +1,4 @@
+import { siteUrl } from "@/lib/site";
 import type { Metadata, Viewport } from "next";
 import { Geist_Mono, Inter, Space_Grotesk } from "next/font/google";
 import "./globals.css";
@@ -23,7 +24,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(OWNER.siteUrl),
+  metadataBase: new URL(siteUrl),
   title: {
     default: OWNER.title,
     template: "%s | Arnav Bhat",
@@ -47,7 +48,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     locale: "en_US",
-    url: OWNER.siteUrl,
+    url: siteUrl,
     siteName: "Intelligence in Motion — Arnav Bhat",
     title: OWNER.title,
     description:
@@ -81,7 +82,7 @@ export default function RootLayout({
     "@context": "https://schema.org",
     "@type": "Person",
     name: OWNER.name,
-    url: OWNER.siteUrl,
+    url: siteUrl,
     description: OWNER.headline,
     affiliation: {
       "@type": "CollegeOrUniversity",

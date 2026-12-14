@@ -101,8 +101,6 @@ export function IntelligenceCore({
     return geom;
   }, []);
 
-  // Clean up unused nucleusShaderMaterial declaration if present
-
   const particleBundle = useMemo(() => {
     const count = Math.max(tierConfig.particleCount, 1);
     const orbitalPositions = new Float32Array(count * 3);
@@ -181,29 +179,30 @@ export function IntelligenceCore({
       wireCageGeo.dispose();
       opticalShellGeo.dispose();
       filamentGeometry.dispose();
-      particleBundle.geometry.dispose();
     };
   }, [
     bladeGeometry,
     filamentGeometry,
     nucleusGeo,
     opticalShellGeo,
-    particleBundle,
     ringGeometryA,
     ringGeometryB,
     ringGeometryC,
     wireCageGeo,
   ]);
 
+  useEffect(() => () => particleBundle.geometry.dispose(), [particleBundle]);
+  const elapsed = useRef(0);
   useFrame((state, delta) => {
     onFrameTimeMs(delta * 1000);
 
-    const t = reducedMotion ? 0.5 : state.clock.elapsedTime;
+    const t = reducedMotion ? 0.5 : (elapsed.current += Math.min(delta, 0.055));
+    const damping = 1 - Math.exp(-Math.min(delta, 0.06) * 5);
     const originP = scrollState.originProgress;
     const engP = scrollState.engineerProgress;
     const futureP = scrollState.futureProgress;
     const midDisperse = THREE.MathUtils.clamp(
-      (scrollState.flagshipProgress + scrollState.architectureProgress) * 0.65,
+      scrollState.flagshipProgress,
       0,
       1,
     );
@@ -249,35 +248,35 @@ export function IntelligenceCore({
       rootRef.current.rotation.y = THREE.MathUtils.lerp(
         rootRef.current.rotation.y,
         targetRotY,
-        0.08,
+        damping,
       );
       rootRef.current.rotation.x = THREE.MathUtils.lerp(
         rootRef.current.rotation.x,
         targetRotX,
-        0.08,
+        damping,
       );
 
       // Push core softly right in Hero so left-aligned headline stays crisp,
       // then back to center in Chapter 08.
       const offsetX = THREE.MathUtils.lerp(
-        1.85 - originP * 1.65,
+        Math.min(state.viewport.width * 0.225, 3.4),
         0,
         THREE.MathUtils.clamp(originP + futureP, 0, 1),
       );
-      const offsetY = -midDisperse * 0.4 + futureP * 0.1;
+      const offsetY = -midDisperse * 0.25 + futureP * 0.55;
       rootRef.current.position.x = THREE.MathUtils.lerp(
         rootRef.current.position.x,
         offsetX,
-        0.07,
+        damping,
       );
       rootRef.current.position.y = THREE.MathUtils.lerp(
         rootRef.current.position.y,
         offsetY,
-        0.07,
+        damping,
       );
       const coreScale = THREE.MathUtils.lerp(
-        1,
-        0.72,
+        Math.min(0.82, state.viewport.width * 0.098) + originP * 0.26,
+        0.68,
         midDisperse * (1 - futureP),
       );
       rootRef.current.scale.setScalar(
@@ -327,7 +326,7 @@ export function IntelligenceCore({
       const bz = nz * radialDist;
 
       blade.position.set(bx, by, bz);
-      blade.lookAt(0, 0, 0);
+      blade.lookAt(rootRef.current?.position ?? lookAtTarget);
       blade.rotateZ(idx * 0.52 + separation * 0.4);
 
       // Connect core center (0,0,0) -> blade inner socket
@@ -347,7 +346,7 @@ export function IntelligenceCore({
       tierConfig.enablePointerParallax ? scrollState.pointerY * 0.22 : 0,
       THREE.MathUtils.clamp(camZ, 4.4, 8.2),
     );
-    camera.position.lerp(targetCamPos, 0.06);
+    camera.position.lerp(targetCamPos, damping);
     camera.lookAt(lookAtTarget);
   });
 
@@ -358,7 +357,7 @@ export function IntelligenceCore({
       <pointLight position={[-4, -2, 3]} intensity={2.6} color="#22d3ee" />
       <pointLight position={[3, 4, -3]} intensity={2.2} color="#6366f1" />
 
-      <group ref={rootRef}>
+      <group ref={rootRef} position={[1.85, 0, 0]} scale={0.76}>
         {/* Volumetric GLSL Nucleus */}
         <mesh geometry={nucleusGeo}>
           <shaderMaterial
@@ -375,10 +374,11 @@ export function IntelligenceCore({
         {/* Brushed Titanium Inner Polyhedral Core */}
         <mesh ref={innerCoreRef} geometry={wireCageGeo}>
           <meshStandardMaterial
-            color="#0B1220"
+            wireframe
+            color="#67e8f9"
             metalness={0.92}
             roughness={0.22}
-            emissive="#1e293b"
+            emissive="#3b82f6"
             emissiveIntensity={0.4}
           />
         </mesh>
@@ -419,13 +419,17 @@ export function IntelligenceCore({
               metalness={0.92}
               roughness={0.2}
               emissive={index % 2 === 0 ? "#0e7490" : "#312e81"}
-              emissiveIntensity={0.28}
+              emissiveIntensity={0.56}
             />
           </mesh>
         ))}
 
         {/* Embedded Luminous Filament Bridges */}
-        <lineSegments ref={filamentRef} geometry={filamentGeometry}>
+        <lineSegments
+          frustumCulled={false}
+          ref={filamentRef}
+          geometry={filamentGeometry}
+        >
           <lineBasicMaterial color="#67E8F9" transparent opacity={0.65} />
         </lineSegments>
 

@@ -31,7 +31,7 @@ export const nucleusFragmentShader = /* glsl */ `
     float fresnel = pow(1.0 - max(dot(normalize(vNormal), viewDir), 0.0), 2.4);
     float scan = 0.5 + 0.5 * sin(vLocalPos.y * 8.0 - uTime * 2.2);
     vec3 baseColor = mix(uColorSecondary, uColorPrimary, fresnel * 0.85 + scan * 0.2);
-    float alpha = clamp(0.18 + fresnel * 0.72 * uEnergy, 0.08, 0.92);
+    float alpha = clamp(0.48 + fresnel * 0.72 * uEnergy, 0.08, 0.92);
     gl_FragColor = vec4(baseColor * (0.85 + fresnel * 0.9), alpha);
   }
 `;
@@ -88,7 +88,7 @@ export const particleFragmentShader = /* glsl */ `
   void main() {
     float d = length(gl_PointCoord - vec2(0.5));
     if (d > 0.5) discard;
-    float soft = smoothstep(0.5, 0.06, d);
+    float soft = 1.0 - smoothstep(0.06, 0.5, d);
     vec3 col = mix(uColorCyan, uColorIndigo, vMix);
     gl_FragColor = vec4(col, soft * vAlpha);
   }

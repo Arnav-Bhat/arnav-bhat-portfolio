@@ -1,55 +1,20 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
 import Link from "next/link";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ArrowUp, ArrowUpRight, FileText, Mail } from "lucide-react";
 import { GitHubIcon, LinkedInIcon } from "@/components/brand/SocialIcons";
 import { OWNER } from "@/content/owner";
 import { PROJECTS } from "@/content/projects";
-import { scrollState } from "@/lib/scroll-store";
-import { useExperiencePreferences } from "@/hooks/useExperiencePreferences";
 import { ABMonogram } from "@/components/brand/ABMonogram";
 import { MagneticAction } from "@/components/ui/MagneticButton";
 
-gsap.registerPlugin(ScrollTrigger);
-
 export function FutureChapter() {
-  const sectionRef = useRef<HTMLElement>(null);
-  const { prefersReducedMotion } = useExperiencePreferences();
-
-  useEffect(() => {
-    if (prefersReducedMotion || !sectionRef.current) return;
-
-    const ctx = gsap.context(() => {
-      ScrollTrigger.create({
-        trigger: sectionRef.current,
-        start: "top 85%",
-        end: "bottom bottom",
-        scrub: 0.6,
-        onUpdate: (self) => {
-          scrollState.futureProgress = self.progress;
-        },
-      });
-    }, sectionRef);
-
-    return () => ctx.revert();
-  }, [prefersReducedMotion]);
-
-  const scrollToTop = () => {
-    window.scrollTo({
-      top: 0,
-      behavior: prefersReducedMotion ? "auto" : "smooth",
-    });
-  };
-
   return (
     <section
       id="future"
-      ref={sectionRef}
+
       aria-labelledby="future-heading"
-      className="relative z-10 scroll-mt-20 border-t border-[#263449]/60 bg-gradient-to-b from-[#05070B]/70 via-[#05070B]/88 to-[#05070B] pt-28 pb-12"
+      className="relative z-10 border-t border-[#263449]/60 bg-gradient-to-b from-[#05070B]/40 via-[#05070B]/76 to-[#05070B] pt-28 pb-12"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Convergence Editorial Closing */}
@@ -73,9 +38,8 @@ export function FutureChapter() {
           </p>
 
           <p className="mx-auto mt-5 max-w-xl text-base leading-relaxed text-[#CBD5E1]">
-            Open to research collaborations, AI &amp; ML engineering
-            internships, and technical discussions around applied retrieval,
-            agentic systems, and reliable ML applications.
+            I’m open to AI and ML internships, research collaborations and
+            conversations about applied AI.
           </p>
 
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
@@ -176,14 +140,13 @@ export function FutureChapter() {
             <a href="#journey" className="hover:text-[#67E8F9]">
               Journey
             </a>
-            <button
-              type="button"
-              onClick={scrollToTop}
+            <a
+              href="#origin"
               className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[#263449] bg-[#0B1220] px-3 py-1.5 font-[family-name:var(--font-mono)] text-[11px] text-[#67E8F9] transition-colors hover:border-[#67E8F9]"
             >
               <span>Back to top</span>
               <ArrowUp className="h-3.5 w-3.5" />
-            </button>
+            </a>
           </nav>
         </footer>
       </div>

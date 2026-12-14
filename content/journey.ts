@@ -6,7 +6,6 @@ export interface JourneyMilestone {
   organization: string;
   location?: string;
   summary: string;
-  details: readonly string[];
 }
 
 export interface CredentialItem {
@@ -28,9 +27,6 @@ export const JOURNEY_MILESTONES: readonly JourneyMilestone[] = [
     location: "Mumbai, India",
     summary:
       "Undergraduate engineering studies focused on machine learning foundations, algorithms, software architecture, and applied artificial intelligence.",
-    details: [
-      "Core focus across applied AI, retrieval systems, supervised ML, and full-stack intelligent applications.",
-    ],
   },
   {
     id: "wayspire-intern",
@@ -40,44 +36,34 @@ export const JOURNEY_MILESTONES: readonly JourneyMilestone[] = [
     organization: "Wayspire",
     summary:
       "Completed an AI internship exploring practical machine learning workflows and structured model development.",
-    details: [
-      "Focused on hands-on experimentation and applying AI concepts to structured problem statements.",
-    ],
   },
   {
     id: "skill-nexis-intern",
     period: "Applied AI Track",
     category: "Experience",
-    title: "Applied & Generative AI Workflows Internship",
+    title: "Applied and generative AI",
     organization: "Skill Nexis",
     summary:
-      "Internship centered on applied AI and generative AI workflows, culminating in the Week 4 DeskPilot AI business assistant project.",
-    details: [
-      "Built DeskPilot with bounded multi-stage orchestration, SQLite persistence, human-in-the-loop calendar approval, and standalone AWS Lambda reporting.",
-    ],
+      "Built DeskPilot during the internship to turn email into draft replies and tasks while keeping meeting approval with the user.",
   },
   {
     id: "tsdw-volunteer",
-    period: "Institutional Involvement",
+    period: "Campus events",
     category: "Extracurricular",
     title: "Discipline Volunteer",
     organization: "TCET Student Development and Welfare Association (TSDW)",
     location: "Mumbai, India",
     summary:
       "Supported crowd management, discipline, and event coordination across large institutional student events attended by more than 3,000 participants.",
-    details: [
-      "Collaborated with fellow volunteers and organizers on logistics, participant flow, and team communication under high-footfall schedules.",
-    ],
   },
   {
     id: "internshala-partner",
-    period: "Beginning Jun 2026",
+    period: "June 2026 intake",
     category: "Experience",
     title: "Student Partner",
     organization: "Internshala",
     summary:
-      "Upcoming campus ambassador and student partner engagement connecting peers with technical learning and internship opportunities.",
-    details: ["Scheduled to commence in June 2026."],
+      "The campus programme connects students with learning and internship opportunities.",
   },
 ];
 
@@ -99,14 +85,14 @@ export const CREDENTIALS: readonly CredentialItem[] = [
   {
     id: "iitb-python",
     category: "Training Certificate",
-    title: "Python Training Certification",
+    title: "Python training",
     issuer: "IIT Bombay",
     note: "Structured programming foundations and Python problem-solving training certificate.",
   },
   {
     id: "tata-forage-genai",
     category: "Job Simulation",
-    title: "Tata GenAI Job Simulation",
+    title: "Tata GenAI Powered Data Analytics",
     issuer: "Forage",
     note: "Practical job simulation covering generative AI data analysis and business solution framing.",
   },

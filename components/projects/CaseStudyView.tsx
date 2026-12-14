@@ -20,7 +20,6 @@ import {
   type ProjectStudy,
 } from "@/content/projects";
 import { OWNER } from "@/content/owner";
-import { SiteNavbar } from "@/components/navigation/SiteNavbar";
 import { ABMonogram } from "@/components/brand/ABMonogram";
 import { DeskPilotWorkflowDiagram } from "@/components/projects/DeskPilotWorkflowDiagram";
 
@@ -35,8 +34,6 @@ export function CaseStudyView({ project }: { project: ProjectStudy }) {
 
   return (
     <div className="min-h-screen bg-[#05070B] text-[#F8FAFC]">
-      <SiteNavbar isHomePage={false} />
-
       <main
         id="main-content"
         className="mx-auto max-w-6xl px-4 pt-28 pb-20 sm:px-6 lg:px-8"

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useRef } from "react";
-import Link from "next/link";
+
 import { useExperiencePreferences } from "@/hooks/useExperiencePreferences";
 
 interface BaseProps {
@@ -51,7 +51,7 @@ export function MagneticAction(props: MagneticActionProps) {
     ref.current.style.transform = "translate3d(0, 0, 0)";
   };
 
-  const classes = `inline-flex items-center justify-center gap-2 rounded-lg px-5 py-2.5 text-sm transition-[background-color,border-color,color,transform] duration-200 will-change-transform min-h-[44px] ${VARIANT_CLASSES[props.variant ?? "primary"]} ${props.className ?? ""}`;
+  const classes = `inline-flex items-center justify-center gap-2 rounded-lg px-5 py-2.5 text-sm transition-[background-color,border-color,color,transform] duration-200 min-h-[44px] ${VARIANT_CLASSES[props.variant ?? "primary"]} ${props.className ?? ""}`;
 
   if (props.href !== undefined) {
     if (props.external) {
@@ -71,7 +71,7 @@ export function MagneticAction(props: MagneticActionProps) {
       );
     }
     return (
-      <Link
+      <a
         ref={ref as React.RefObject<HTMLAnchorElement>}
         href={props.href}
         className={classes}
@@ -80,7 +80,7 @@ export function MagneticAction(props: MagneticActionProps) {
         onMouseLeave={handleMouseLeave}
       >
         {props.children}
-      </Link>
+      </a>
     );
   }
 

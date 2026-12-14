@@ -1,81 +1,15 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { Award, GraduationCap, Users } from "lucide-react";
 import { CREDENTIALS, JOURNEY_MILESTONES } from "@/content/journey";
-import { scrollState } from "@/lib/scroll-store";
-import { useExperiencePreferences } from "@/hooks/useExperiencePreferences";
-
-gsap.registerPlugin(ScrollTrigger);
 
 export function JourneyChapter() {
-  const sectionRef = useRef<HTMLElement>(null);
-  const spineRef = useRef<SVGLineElement>(null);
-  const { prefersReducedMotion } = useExperiencePreferences();
-
-  useEffect(() => {
-    if (prefersReducedMotion || !sectionRef.current) return;
-
-    const ctx = gsap.context(() => {
-      ScrollTrigger.create({
-        trigger: sectionRef.current,
-        start: "top 75%",
-        end: "bottom 55%",
-        scrub: 0.5,
-        onUpdate: (self) => {
-          scrollState.journeyProgress = self.progress;
-        },
-      });
-
-      if (spineRef.current) {
-        gsap.fromTo(
-          spineRef.current,
-          { strokeDashoffset: 1000 },
-          {
-            strokeDashoffset: 0,
-            ease: "none",
-            scrollTrigger: {
-              trigger: sectionRef.current,
-              start: "top 72%",
-              end: "bottom 65%",
-              scrub: 0.5,
-            },
-          },
-        );
-      }
-
-      const cards = sectionRef.current?.querySelectorAll("[data-milestone]");
-      if (cards && cards.length > 0) {
-        gsap.fromTo(
-          cards,
-          { y: 22, opacity: 0.4 },
-          {
-            y: 0,
-            opacity: 1,
-            stagger: 0.12,
-            ease: "power2.out",
-            scrollTrigger: {
-              trigger: sectionRef.current,
-              start: "top 70%",
-              end: "center 35%",
-              scrub: 0.5,
-            },
-          },
-        );
-      }
-    }, sectionRef);
-
-    return () => ctx.revert();
-  }, [prefersReducedMotion]);
-
   return (
     <section
       id="journey"
-      ref={sectionRef}
+
       aria-labelledby="journey-heading"
-      className="relative z-10 scroll-mt-20 border-t border-[#263449]/60 bg-[#05070B]/92 py-24 sm:py-32"
+      className="relative z-10 border-t border-[#263449]/60 bg-[#05070B]/92 py-24 sm:py-32"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="max-w-3xl">
@@ -86,18 +20,14 @@ export function JourneyChapter() {
             id="journey-heading"
             className="display-chapter mt-3 font-bold text-[#F8FAFC]"
           >
-            Education, experience &amp; verified foundations.
+            Learning by building.
           </h2>
-          <p className="mt-3 text-base leading-relaxed text-[#CBD5E1]">
-            A transparent record of academic training, applied AI internships,
-            campus volunteer service, and foundational credentials.
-          </p>
         </div>
 
         {/* Illuminated Structural Timeline */}
         <div className="relative mt-14 pl-8 sm:pl-12">
           <svg
-            className="pointer-events-none absolute left-2.5 top-2 bottom-2 w-4 sm:left-4"
+            className="pointer-events-none absolute left-0 top-0 h-full w-4 sm:left-4"
             aria-hidden="true"
             preserveAspectRatio="none"
             viewBox="0 0 16 1000"
@@ -111,7 +41,7 @@ export function JourneyChapter() {
               strokeWidth="2"
             />
             <line
-              ref={spineRef}
+              data-spine
               x1="8"
               y1="0"
               x2="8"
@@ -119,7 +49,6 @@ export function JourneyChapter() {
               stroke="#67E8F9"
               strokeWidth="2"
               strokeDasharray="1000"
-              strokeDashoffset={prefersReducedMotion ? 0 : 1000}
             />
           </svg>
 
@@ -128,14 +57,14 @@ export function JourneyChapter() {
               <article
                 key={item.id}
                 data-milestone
-                className="relative rounded-2xl border border-[#263449] bg-[#0B1220]/95 p-6"
+                className="relative border-t border-[#263449] pt-5 pb-3"
               >
                 <span
                   aria-hidden="true"
-                  className="absolute -left-[29px] top-7 h-3.5 w-3.5 rounded-full border-2 border-[#67E8F9] bg-[#05070B] sm:-left-[39px]"
+                  className="absolute -left-[31px] top-6 h-3.5 w-3.5 rounded-full border-2 border-[#67E8F9] bg-[#05070B] "
                 />
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     {item.category === "Education" && (
                       <GraduationCap className="h-4 w-4 text-[#67E8F9]" />
                     )}
@@ -162,20 +91,9 @@ export function JourneyChapter() {
                 <p className="text-sm font-medium text-[#A5B4FC]">
                   {item.organization}
                 </p>
-                <p className="mt-2.5 text-sm leading-relaxed text-[#CBD5E1]">
+                <p className="mt-2.5 text-base max-w-3xl leading-relaxed text-[#CBD5E1]">
                   {item.summary}
                 </p>
-
-                {item.details.length > 0 && (
-                  <ul className="mt-3 space-y-1.5 text-xs leading-relaxed text-[#94A3B8]">
-                    {item.details.map((d) => (
-                      <li key={d} className="flex gap-2">
-                        <span className="text-[#67E8F9]">•</span>
-                        <span>{d}</span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
               </article>
             ))}
           </div>

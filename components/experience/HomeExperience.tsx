@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import dynamic from "next/dynamic";
+import { IntelligenceCanvas } from "@/components/scenes/IntelligenceCanvas";
 import { SiteNavbar } from "@/components/navigation/SiteNavbar";
 import { MotionOrchestrator } from "@/components/experience/MotionOrchestrator";
 import { OriginChapter } from "@/components/experience/chapters/OriginChapter";
@@ -13,21 +13,13 @@ import { NetworkChapter } from "@/components/experience/chapters/NetworkChapter"
 import { JourneyChapter } from "@/components/experience/chapters/JourneyChapter";
 import { FutureChapter } from "@/components/experience/chapters/FutureChapter";
 
-const IntelligenceCanvas = dynamic(
-  () =>
-    import("@/components/scenes/IntelligenceCanvas").then(
-      (mod) => mod.IntelligenceCanvas,
-    ),
-  { ssr: false },
-);
-
 export function HomeExperience() {
   return (
     <>
       <IntelligenceCanvas />
       <SiteNavbar isHomePage />
       <MotionOrchestrator>
-        <main id="main-content" className="relative z-10">
+        <main tabIndex={-1} id="main-content" className="relative z-10">
           <OriginChapter />
           <EngineerChapter />
           <FlagshipChapter />

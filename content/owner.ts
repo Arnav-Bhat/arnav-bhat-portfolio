@@ -13,7 +13,6 @@ export interface OwnerProfile {
   degree: string;
   educationPeriod: string;
   bioParagraphs: readonly string[];
-  focusPillars: readonly string[];
   interests: readonly string[];
   links: {
     github: string;
@@ -34,7 +33,6 @@ export interface OwnerProfile {
    * Optional explicitly authorized public contact email. Null hides mailto links.
    */
   publicEmail: string | null;
-  siteUrl: string;
   copyrightYear: number;
 }
 
@@ -42,13 +40,12 @@ export const OWNER: OwnerProfile = {
   name: "Arnav Bhat",
   monogram: "AB",
   title: "Arnav Bhat — AI & ML Engineering Portfolio | Intelligence in Motion",
-  headline:
-    "AI & ML Engineering Undergraduate | Applied AI, Agentic Systems & Machine Learning | Building End-to-End Intelligent Applications",
+  headline: "AI & ML Engineering undergraduate at TCET, Mumbai",
   heroTitle: "Building intelligent systems.",
   heroStatement:
-    "Exploring the intersection of artificial intelligence, engineering and meaningful real-world applications.",
+    "I build AI tools that show their sources, explain predictions and leave important decisions to people.",
   closingHeadline: "Let's build something meaningful.",
-  closingStatement: "Always learning. Always exploring. Always building.",
+  closingStatement: "Mumbai, India",
   institution: "Thakur College of Engineering and Technology, Mumbai, India",
   institutionShort: "TCET, Mumbai",
   location: "Mumbai, India",
@@ -56,15 +53,9 @@ export const OWNER: OwnerProfile = {
     "Bachelor of Technology in Artificial Intelligence and Machine Learning",
   educationPeriod: "2024–2028, expected",
   bioParagraphs: [
-    "I'm an Artificial Intelligence & Machine Learning Engineering undergraduate at TCET, Mumbai, with a strong interest in applied AI, intelligent systems and solution architecture.",
-    "I'm particularly interested in how AI moves beyond experimentation into practical, reliable applications. My work explores machine learning, generative AI, agentic systems and end-to-end application development.",
-    "I enjoy exploring new technologies, understanding complex systems and turning ideas into meaningful solutions.",
-  ],
-  focusPillars: [
-    "Curiosity",
-    "Intelligence",
-    "Engineering",
-    "Practical impact",
+    "I’m an AI and Machine Learning Engineering undergraduate at TCET in Mumbai. I like working on the parts of an AI system that people can question.",
+    "Which documents did it read? Why did a price estimate change? Who decides whether to book a meeting?",
+    "Those questions take me from retrieval and machine learning to the APIs, agent workflows and interfaces that make a result useful.",
   ],
   interests: [
     "Applied Artificial Intelligence",
@@ -90,6 +81,5 @@ export const OWNER: OwnerProfile = {
   },
   resumeUrl: null,
   publicEmail: null,
-  siteUrl: "https://arnav-bhat.vercel.app",
   copyrightYear: 2026,
 };

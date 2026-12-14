@@ -31,32 +31,13 @@ interface ExperienceContextValue {
 
 const ExperienceContext = createContext<ExperienceContextValue | null>(null);
 
-function detectWebGLSupport(): boolean {
-  if (typeof window === "undefined") return true;
-  try {
-    const canvas = document.createElement("canvas");
-    return Boolean(
-      window.WebGL2RenderingContext &&
-      (canvas.getContext("webgl2") || canvas.getContext("webgl")),
-    );
-  } catch {
-    return false;
-  }
-}
-
 function detectInitialAutoTier(): QualityTier {
-  if (typeof window === "undefined") return "balanced";
-  if (!detectWebGLSupport()) return "lite";
-
-  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (reduced) return "lite";
-
+  if (matchMedia("(max-width: 767px), (pointer: coarse)").matches)
+    return "lite";
   const cores = navigator.hardwareConcurrency ?? 4;
   const memory =
     (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8;
-  const narrowViewport = window.innerWidth < 768;
-
-  if (narrowViewport || cores <= 4 || memory <= 4) {
+  if (cores <= 4 || memory <= 4) {
     return "balanced";
   }
   return "high";
@@ -83,9 +64,10 @@ export function ExperienceProvider({
 }) {
   const [qualityPreference, setQualityPreference] =
     useState<QualityPreference>("auto");
-  const [autoTier, setAutoTier] = useState<QualityTier>("balanced");
-  const [webglSupported, setWebglSupported] = useState<boolean>(true);
+  const [autoTier, setAutoTier] = useState<QualityTier>("lite");
+
   const [webglFailed, setWebglFailed] = useState<boolean>(false);
+  const webglSupported = !webglFailed;
   const [motionPreference, setMotionPreference] =
     useState<MotionPreference>("system");
   const [activeChapter, setActiveChapter] = useState<number>(0);
@@ -104,20 +86,29 @@ export function ExperienceProvider({
   });
 
   useEffect(() => {
-    const id = window.requestAnimationFrame(() => {
-      setWebglSupported(detectWebGLSupport());
-      setAutoTier(detectInitialAutoTier());
-    });
-    return () => window.cancelAnimationFrame(id);
+    const media = matchMedia("(max-width: 767px), (pointer: coarse)");
+    const sync = () => setAutoTier(detectInitialAutoTier());
+    const id = requestAnimationFrame(sync);
+    media.addEventListener("change", sync);
+    return () => {
+      cancelAnimationFrame(id);
+      media.removeEventListener("change", sync);
+    };
   }, []);
 
   const prefersReducedMotion =
     motionPreference === "reduced" ||
     (motionPreference === "system" && systemReducedMotion);
 
+  useEffect(() => {
+    document.documentElement.dataset.motion = prefersReducedMotion
+      ? "reduced"
+      : "standard";
+  }, [prefersReducedMotion]);
+
   const resolvedTier: QualityTier = useMemo(() => {
     if (!webglSupported || webglFailed) return "lite";
-    if (prefersReducedMotion && qualityPreference === "auto") return "lite";
+    if (prefersReducedMotion) return "lite";
     return qualityPreference === "auto" ? autoTier : qualityPreference;
   }, [
     autoTier,

@@ -22,14 +22,14 @@ export const DESIGN_TOKENS = {
   qualityTiers: {
     high: {
       label: "High",
-      maxDpr: 1.75,
+      maxDpr: 1.5,
       particleCount: 840,
       enableBloomHalo: true,
       enablePointerParallax: true,
     },
     balanced: {
       label: "Balanced",
-      maxDpr: 1.25,
+      maxDpr: 1.1,
       particleCount: 360,
       enableBloomHalo: false,
       enablePointerParallax: true,

@@ -133,7 +133,7 @@ export const NETWORK_NODES: readonly NetworkNode[] = [
     label: "FastAPI",
     cluster: "engineering",
     summary:
-      "REST & streaming API layer powering KIP workspace services, Housing `/predict` inference, and DeskPilot.",
+      "REST & streaming API layer powering KIP workspace services, Housing /predict inference, and DeskPilot.",
     x: 865,
     y: 235,
   },
@@ -142,9 +142,9 @@ export const NETWORK_NODES: readonly NetworkNode[] = [
     label: "React & TypeScript",
     cluster: "engineering",
     summary:
-      "Reference frontend client in KIP v2.0.0 (`frontend-web/`) with TanStack Query, Recharts, and Playwright tests.",
-    x: 730,
-    y: 66,
+      "Reference frontend client in KIP v2.0.0 (frontend-web/) with TanStack Query, Recharts, and Playwright tests.",
+    x: 691,
+    y: 91,
   },
   {
     id: "eng-sql",
@@ -262,7 +262,7 @@ export const NETWORK_EDGES: readonly NetworkEdge[] = [
   {
     from: "eng-fastapi",
     to: "proj-housing",
-    evidence: "REST `/predict` inference service in Housing Intelligence",
+    evidence: "REST /predict inference service in Housing Intelligence",
   },
   {
     from: "eng-fastapi",

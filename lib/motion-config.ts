@@ -36,8 +36,8 @@ export const CHAPTERS: readonly ChapterDefinition[] = [
     id: "architecture",
     index: 3,
     code: "CH.04",
-    title: "Beneath the Interface",
-    shortLabel: "Architecture",
+    title: "How I build",
+    shortLabel: "Approach",
     navAnchor: "#architecture",
   },
   {
