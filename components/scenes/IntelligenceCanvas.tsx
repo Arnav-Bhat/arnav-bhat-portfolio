@@ -76,7 +76,10 @@ export function IntelligenceCanvas() {
             strokeDasharray="1 6"
             strokeWidth="2"
           />
-          <g className="orbital">
+          <g
+            className="orbital"
+            style={{ animationPlayState: visible ? "running" : "paused" }}
+          >
             {[25, 82, 140].map((deg, i) => (
               <g
                 key={deg}

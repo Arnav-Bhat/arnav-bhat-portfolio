@@ -107,19 +107,12 @@ export function ScreenExplorer({
           <button
             className="assembly"
             type="button"
-            aria-label={
-              (shot.isSyntheticFixture
-                ? "Synthetic test data"
-                : "Application capture") +
-              " Enlarge " +
-              shot.label
-            }
             onClick={() => {
               select(index);
               dialog.current?.showModal();
             }}
           >
-            <span className="frame-bar" aria-hidden="true">
+            <span className="frame-bar">
               <span>
                 {shot.isSyntheticFixture
                   ? "Synthetic test data"

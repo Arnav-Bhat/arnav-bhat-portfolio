@@ -82,7 +82,8 @@ export function ExperienceProvider({
   const frameStatsRef = React.useRef({
     slowHighFrames: 0,
     slowBalancedFrames: 0,
-    lastDownshiftAt: 0,
+    // The cooldown is between changes. Do not wait five seconds before sampling.
+    lastDownshiftAt: -Infinity,
   });
 
   useEffect(() => {
