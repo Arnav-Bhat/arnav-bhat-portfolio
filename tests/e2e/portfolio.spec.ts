@@ -1,230 +1,485 @@
-import { expect, test } from "@playwright/test";
+import {
+  test as base,
+  expect,
+  type Page,
+  type Locator,
+} from "@playwright/test";
+import { PROJECTS } from "../../content/projects";
+import { CHAPTERS } from "../../lib/motion-config";
 
-const SCREENSHOT_DIR =
-  "C:/Users/arun/.gemini/antigravity/brain/5f664cfe-e967-4a0c-92ff-6c2aad9baa5b/scratch/qa-screenshots";
-
-test.describe("Intelligence in Motion — Functional & Visual Verification", () => {
-  test("homepage renders all eight chapters cleanly without runtime errors or overflow", async ({
-    page,
-    isMobile,
-  }) => {
-    const consoleErrors: string[] = [];
-    const pageErrors: string[] = [];
-
-    page.on("console", (msg) => {
-      if (msg.type() === "error") {
-        consoleErrors.push(msg.text());
-      }
-    });
-    page.on("pageerror", (err) => {
-      pageErrors.push(err.message);
-    });
-
-    await page.goto("/", { waitUntil: "networkidle" });
-    await page.waitForTimeout(2600);
-
-    // Immediate identity within hero
-    await expect(page.locator("h1")).toContainText("Building intelligent systems.");
-    await expect(page.getByText("Arnav Bhat").first()).toBeVisible();
-
-    const bodyText = await page.locator("body").innerText();
-    expect(bodyText).not.toContain("ArnavLegends");
-
-    // Verify authoritative links
-    const githubLink = page.locator('a[href="https://github.com/Arnav-Bhat"]').first();
-    const linkedinLink = page
-      .locator('a[href="https://www.linkedin.com/in/arnav-bhat-ai/"]')
-      .first();
-    await expect(githubLink).toBeVisible();
-    await expect(linkedinLink).toBeVisible();
-
-    // Verify all 8 chapters exist
-    const chapters = [
-      "#origin",
-      "#engineer",
-      "#flagship",
-      "#architecture",
-      "#work",
-      "#network",
-      "#journey",
-      "#future",
-    ];
-    for (const id of chapters) {
-      await expect(page.locator(id)).toBeAttached();
-    }
-
-    // No horizontal overflow
-    const overflow = await page.evaluate(() => {
-      return document.documentElement.scrollWidth > window.innerWidth;
-    });
-    expect(overflow).toBe(false);
-
-    // Capture Hero initial state
-    await page.screenshot({
-      path: `${SCREENSHOT_DIR}/${isMobile ? "mobile" : "desktop"}-01-origin.png`,
-    });
-
-    // Capture midway hero core disassembly on desktop
-    if (!isMobile) {
-      await page.evaluate(() => window.scrollTo(0, 320));
-      await page.waitForTimeout(350);
-      await page.screenshot({
-        path: `${SCREENSHOT_DIR}/desktop-01b-origin-mid.png`,
+const test = base.extend<{ checked: Page }>({
+  checked: [
+    async ({ page }, use) => {
+      const errors: string[] = [];
+      page.on("pageerror", (e) => errors.push(e.message));
+      page.on("console", (m) => {
+        if (m.type() === "error" || /hydration failed/i.test(m.text()))
+          errors.push(m.text());
       });
-    }
+      await use(page);
+      expect(errors).toEqual([]);
+    },
+    { auto: true },
+  ],
+});
 
-    // Scroll through chapters & verify reverse scrolling works without crash
-    for (const [label, selector] of [
-      ["02-engineer", "#engineer"],
-      ["03-flagship", "#flagship"],
-      ["04-architecture", "#architecture"],
-      ["05-work", "#work"],
-      ["06-network", "#network"],
-      ["07-journey", "#journey"],
-      ["08-future", "#future"],
-    ] as const) {
-      await page.locator(selector).scrollIntoViewIfNeeded();
-      await page.waitForTimeout(350);
-      await page.screenshot({
-        path: `${SCREENSHOT_DIR}/${isMobile ? "mobile" : "desktop"}-${label}.png`,
-      });
-
-      // Capture early / mid / assembled states of Flagship KIP pin on desktop
-      if (!isMobile && label === "03-flagship") {
-        const flagshipTop = await page.evaluate(() => window.scrollY);
-        await page.evaluate((y) => window.scrollTo(0, y + 180), flagshipTop);
-        await page.waitForTimeout(300);
-        await page.screenshot({
-          path: `${SCREENSHOT_DIR}/desktop-03a-flagship-early.png`,
-        });
-        await page.evaluate((y) => window.scrollTo(0, y + 620), flagshipTop);
-        await page.waitForTimeout(300);
-        await page.screenshot({
-          path: `${SCREENSHOT_DIR}/desktop-03b-flagship-mid.png`,
-        });
-        await page.evaluate((y) => window.scrollTo(0, y + 1280), flagshipTop);
-        await page.waitForTimeout(400);
-        await page.screenshot({
-          path: `${SCREENSHOT_DIR}/desktop-03c-flagship-assembled.png`,
-        });
-      }
-    }
-
-    // Reverse scroll back to top
-    await page.evaluate(() => window.scrollTo(0, 0));
-    await page.waitForTimeout(300);
-    await expect(page.locator("h1")).toBeVisible();
-
-    expect(pageErrors).toEqual([]);
-    expect(consoleErrors.filter((e) => !e.includes("WebGL"))).toEqual([]);
+async function reachable(link: Locator) {
+  await expect(link).toBeInViewport({ ratio: 0.99 });
+  await expect
+    .poll(() =>
+      link.evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        return (
+          r.top >= 66 &&
+          el.contains(
+            document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2),
+          )
+        );
+      }),
+    )
+    .toBe(true);
+  await link.click({ trial: true });
+}
+async function fit(page: Page) {
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth - innerWidth,
+    ),
+  ).toBeLessThanOrEqual(0);
+}
+async function start(page: Page, url = "/") {
+  await page.goto(url);
+  await expect(page.locator("html")).toHaveAttribute(
+    "data-motion",
+    /standard|reduced/,
+  );
+  await page.evaluate(() => document.fonts.ready.then(() => true));
+}
+async function chapter(page: Page, id: string, offset = 0) {
+  await page
+    .locator("#" + id)
+    .evaluate(
+      (s, dy) => scrollTo(0, s.getBoundingClientRect().top + scrollY + dy),
+      offset,
+    );
+}
+async function snap(page: Page, name: string) {
+  if (!process.env.CAPTURE) return;
+  await page.waitForTimeout(580);
+  await page.screenshot({
+    path:
+      "build/final/" +
+      (page.viewportSize()!.width < 600 ? "mobile/" : "laptop/") +
+      name +
+      ".png",
+    scale: "css",
   });
+}
 
-  test("interactive modules, quality switcher, and case-study navigation work seamlessly", async ({
-    page,
-    isMobile,
-  }) => {
-    await page.goto("/", { waitUntil: "networkidle" });
-    await page.waitForTimeout(2600);
-
-    // Switch KIP screenshot tab
-    await page.locator("#flagship").scrollIntoViewIfNeeded();
-    await page.getByRole("tab", { name: "Knowledge Chat" }).click();
-    await expect(
-      page.getByText(/Knowledge Chat showing scoped follow-up routing/i)
-    ).toBeVisible();
-
-    // Switch Architecture layer
-    await page.locator("#architecture").scrollIntoViewIfNeeded();
-    await page
-      .getByRole("button", { name: /Durable Ingestion & Source Versioning/i })
-      .click();
-    await expect(
-      page.getByText(/Replacement keeps the prior searchable generation live/i)
-    ).toBeVisible();
-
-    // DeskPilot Demo/Live toggle
-    await page.locator("#work").scrollIntoViewIfNeeded();
-    await page.getByRole("button", { name: "Live Mode" }).click();
-    await expect(
-      page.getByText(/Authorized Gmail \(max 30 messages/i)
-    ).toBeVisible();
-
-    // Intelligence Network node selection
-    await page.locator("#network").scrollIntoViewIfNeeded();
-    await page
-      .locator("#network")
-      .getByRole("button", { name: "SHAP Explainability" })
-      .last()
-      .click();
-    await expect(
-      page.locator("#network").getByText(/Global feature importance and summary beeswarm/i)
-    ).toBeVisible();
-
-    // Test Quality Tier & Motion Preferences control
-    await page
-      .getByRole("button", { name: /Graphics quality and motion preferences/i })
-      .click();
-    await page.getByRole("button", { name: "lite", exact: true }).click();
-    await expect(page.getByTestId("intelligence-core-fallback")).toBeVisible();
-    await page.keyboard.press("Escape");
-
-    // Navigate to KIP case study & test sibling route + back/forward
-    if (isMobile) {
+test("identity, forward and reverse navigation and footer", async ({
+  page,
+  isMobile,
+}) => {
+  await start(page);
+  await expect(page.locator("h1")).toContainText("Arnav Bhat");
+  for (const c of CHAPTERS)
+    await expect(page.locator("main>#" + c.id)).toHaveCount(1);
+  await expect(page.locator("nextjs-portal")).toHaveCount(0);
+  await fit(page);
+  for (const a of await page.locator("#origin .actions a").all())
+    await reachable(a);
+  if (!isMobile) await expect(page.locator("canvas")).toHaveCount(1);
+  await snap(page, "01-origin");
+  for (const [label, id] of [
+    ["About", "engineer"],
+    ["Work", "work"],
+    ["Journey", "journey"],
+    ["Contact", "future"],
+    ["Home", "origin"],
+  ]) {
+    if (isMobile)
       await page.getByRole("button", { name: "Open navigation menu" }).click();
-      await page
-        .locator("#mobile-nav-drawer")
-        .getByRole("link", { name: /KIP v2\.0\.0/i })
-        .click();
-    } else {
-      await page.getByRole("link", { name: "Case Studies" }).click();
+    await page
+      .locator("header nav:visible")
+      .getByRole("link", { name: label, exact: true })
+      .click();
+    await expect(
+      page.locator("#" + id + " :is(h1,h2)").first(),
+    ).toBeInViewport();
+    if (!isMobile)
+      await expect(page.locator(".chapter-readout")).toContainText(
+        CHAPTERS.find((c) => c.id === id)!.code,
+      );
+    if (["engineer", "journey", "future"].includes(id))
+      await snap(page, CHAPTERS.find((c) => c.id === id)!.code + "-" + id);
+    if (id === "journey") {
+      const partner = page.locator("#journey [data-milestone]").last();
+      await partner.evaluate((el) => el.scrollIntoView({ block: "start" }));
+      await expect(partner).toContainText("June 2026 intake");
+      await snap(page, "07b-partner-credentials");
     }
-    await expect(page).toHaveURL(/\/projects\/knowledge-intelligence-platform/);
-    await expect(
-      page.getByRole("heading", { level: 1, name: "Knowledge Intelligence Platform" })
-    ).toBeVisible();
+    if (id === "future") {
+      for (const link of await page.locator("#future a[target=_blank]").all())
+        await link.click({ trial: true });
+    }
+  }
+  await page.getByRole("link", { name: "Explore my work" }).click();
+  await expect(page.locator("#works-heading")).toBeInViewport();
+  for (const c of [...CHAPTERS].reverse()) {
+    await chapter(page, c.id);
+    await expect(page.locator("#" + c.id)).toBeInViewport();
+  }
+  await page.locator("footer").getByText("Back to top").click();
+  await expect(page.locator("h1")).toBeInViewport();
+});
 
-    // Direct sibling navigation without going back home
-    await page.getByRole("link", { name: "Housing Intelligence" }).first().click();
-    await expect(page).toHaveURL(/\/projects\/housing-intelligence-platform/);
-    await expect(
-      page.getByRole("heading", { level: 1, name: "Housing Intelligence Platform" })
-    ).toBeVisible();
+test("real assembly, six modules, keyboard tabs, dialog, reverse and resize", async ({
+  page,
+  isMobile,
+}) => {
+  await start(page);
+  const root = page.locator("#flagship");
+  await chapter(page, "flagship", -200);
+  await snap(page, "03a-assembly");
+  await chapter(page, "flagship", 0);
+  await snap(page, "03b-align");
+  if (!isMobile) {
+    const assembled = root.locator(".assembled");
+    await expect(assembled).toHaveCSS("opacity", "0");
+    await chapter(page, "flagship", 440);
+    await expect(assembled).toHaveCSS("opacity", "1");
+    await snap(page, "03c-assembled");
+    await chapter(page, "flagship", 0);
+    await expect(assembled).toHaveCSS("opacity", "0");
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await chapter(page, "flagship", 400);
+    await expect(assembled).toHaveCSS("opacity", "1");
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await chapter(page, "flagship", 440);
+  }
+  const tabs = root.getByRole("tab");
+  await expect(tabs).toHaveCount(6);
+  for (const [i, s] of PROJECTS[0].screenshots.entries()) {
+    const t = tabs.nth(i);
+    if (!isMobile) await reachable(t);
+    const y = await page.evaluate(() => scrollY);
+    await t.click();
+    await expect(t).toHaveAttribute("aria-selected", "true");
+    await expect(root.locator(".caption")).toHaveText(s.caption);
+    await expect(root.locator(".assembled img")).toHaveAttribute(
+      "src",
+      new RegExp(s.src + "$"),
+    );
+    if (!isMobile) expect(await page.evaluate(() => scrollY)).toBe(y);
+    if (i === 1) await snap(page, "03d-chat");
+  }
+  await page.keyboard.press("Home");
+  await expect(tabs.first()).toHaveAttribute("aria-selected", "true");
+  const zoom = root.locator(".assembly");
+  await zoom.click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.getByLabel("Actual size").click();
+  await page.keyboard.press("Escape");
+  await expect(zoom).toBeFocused();
+});
 
-    // Verify genuine Housing image loads
-    await expect
-      .poll(
-        async () =>
-          page.evaluate(() => {
-            const imgs = Array.from(document.querySelectorAll("img"));
-            const visibleImg = imgs.find(
-              (i) => i.getBoundingClientRect().width > 0 && i.src.includes("housing")
-            );
-            return visibleImg ? visibleImg.complete && visibleImg.naturalWidth > 0 : false;
-          }),
-        { timeout: 8000 }
-      )
-      .toBe(true);
+test("engineering approach has distinct diagrams and examples", async ({
+  page,
+}) => {
+  await start(page, "/#architecture");
+  const root = page.locator("#architecture");
+  const buttons = root.locator(".principles button");
+  await expect(buttons).toHaveCount(4);
+  const diagrams = new Set(),
+    titles = new Set(),
+    hrefs = new Set();
+  for (const [i, b] of (await buttons.all()).entries()) {
+    await b.click();
+    await expect(b).toHaveAttribute("aria-pressed", "true");
+    diagrams.add(await root.locator(".principle-example > svg").innerHTML());
+    titles.add(await root.locator("h3").innerText());
+    hrefs.add(await root.locator("a").getAttribute("href"));
+    await snap(page, "04-" + i);
+  }
+  expect([diagrams.size, titles.size, hrefs.size]).toEqual([4, 4, 3]);
+});
 
-    // DeskPilot case study
-    await page.getByRole("link", { name: "DeskPilot" }).first().click();
-    await expect(page).toHaveURL(/\/projects\/deskpilot/);
-    await expect(
-      page.getByText(/Explanatory Workflow Diagram/i).first()
-    ).toBeVisible();
-
-    // Browser back navigation
+test("gallery, project actions, history and native scrolling stay synchronized", async ({
+  page,
+  isMobile,
+}) => {
+  test.setTimeout(65000);
+  await start(page);
+  await page.getByRole("link", { name: "Explore my work" }).click();
+  const work = page.locator("#work"),
+    cards = work.locator("article"),
+    indicators = work.locator("[data-project]");
+  await expect(cards.locator("h3")).toHaveText(PROJECTS.map((p) => p.title));
+  const check = async (i: number) => {
+    const card = cards.nth(i);
+    if (!isMobile) {
+      await expect(indicators.nth(i)).toHaveAttribute("aria-pressed", "true");
+      await expect(work.locator("article[inert]")).toHaveCount(2);
+      await expect
+        .poll(() =>
+          card.evaluate((el) =>
+            Math.abs(
+              el.getBoundingClientRect().x -
+                el.closest(".work-window")!.getBoundingClientRect().x,
+            ),
+          ),
+        )
+        .toBeLessThan(1);
+      await expect(card.locator("h3")).toBeInViewport({ ratio: 1 });
+    } else
+      await card
+        .locator(".actions")
+        .evaluate((e) => e.scrollIntoView({ block: "center" }));
+    const actions = card.locator(".actions a");
+    expect(
+      await actions.evaluateAll((els) =>
+        els.map((a) => a.getAttribute("href")),
+      ),
+    ).toEqual(
+      [
+        "/projects/" + PROJECTS[i].slug,
+        PROJECTS[i].repositoryUrl,
+        PROJECTS[i].liveUrl,
+      ].filter(Boolean),
+    );
+    for (const a of await actions.all()) await reachable(a);
+    await fit(page);
+  };
+  if (!isMobile) {
+    await check(0);
+    await work.getByLabel("Next project").click();
+    await check(1);
+    await work.getByLabel("Previous project").click();
+    await check(0);
+    await indicators.first().press("End");
+    await check(2);
+    await page.mouse.wheel(0, -370);
+    await check(1);
+    await page.mouse.wheel(0, -400);
+    await check(0);
+    await page.mouse.wheel(0, 430);
+    await check(1);
+    await page.mouse.wheel(0, 410);
+    await check(2);
+  }
+  for (const [i, p] of PROJECTS.entries()) {
+    if (!isMobile) await indicators.nth(i).click();
+    await check(i);
+    if (isMobile) await cards.nth(i).evaluate((el) => el.scrollIntoView());
+    await snap(page, "05-" + p.slug);
+    await cards.nth(i).getByRole("link", { name: "Case study" }).click();
+    await expect(page.locator("main:visible h1")).toHaveText(p.title);
+    await expect(page.locator("main:visible h1")).toBeInViewport();
     await page.goBack();
-    await expect(page).toHaveURL(/\/projects\/housing-intelligence-platform/);
-  });
+    await expect(work).toBeVisible();
+    await check(i);
+  }
+  await page.goForward();
+  await expect(page.locator("main:visible h1")).toHaveText("DeskPilot");
+  await page
+    .locator(".study-nav:visible")
+    .getByRole("link", { name: "All work" })
+    .click();
+  await expect(page.locator("#works-heading")).toBeInViewport();
+  await expect(page.locator("canvas:visible")).toHaveCount(isMobile ? 0 : 1);
+});
 
-  test("respects prefers-reduced-motion from initial load", async ({
-    page,
-  }) => {
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.goto("/", { waitUntil: "networkidle" });
-    await page.waitForTimeout(2600);
+test("constellation separates pointer preview, focus, clear, filters and shared selection", async ({
+  page,
+  isMobile,
+}) => {
+  await start(page, "/#network");
+  const root = page.locator("#network");
+  const lower = (name: string) =>
+    root.locator(".clusters").getByRole("button", { name, exact: true });
+  const node = (name: string) => root.locator('g[aria-label^="' + name + '"]');
+  const title = root.locator(".inspector h3");
+  const edges = root.locator('line[stroke="#67E8F9"]');
+  await chapter(page, "network", isMobile ? 0 : 70);
+  await snap(page, "06a-map");
+  if (!isMobile) {
+    await node("FastAPI").hover();
+    await expect(edges).toHaveCount(3);
+    await page.mouse.move(5, 90);
+    await expect(edges).toHaveCount(0);
+    await node("FastAPI").click();
+    await expect(lower("FastAPI")).toHaveAttribute("aria-pressed", "true");
+    await expect(node("FastAPI")).toHaveCSS("outline-style", "none");
+    await snap(page, "06b-selected");
+    await node("RAG").click();
+    await expect(title).toHaveText("RAG & Evidence");
+    await node("RAG").click();
+    await expect(edges).toHaveCount(0);
+    await node("RAG").press("Tab");
+    await expect(root.locator("g:focus-visible .focus-ring")).toHaveCSS(
+      "stroke",
+      "rgb(255, 255, 255)",
+    );
+    await page.keyboard.press("Space");
+    await page.keyboard.press("Escape");
+    await expect(edges).toHaveCount(0);
+    await snap(page, "06c-cleared");
+  }
+  for (const name of ["FastAPI", "RAG & Evidence"]) {
+    await lower(name).click();
+    await expect(title).toHaveText(name);
+    await expect(node(name)).toHaveAttribute("aria-pressed", "true");
+    await lower(name).click();
+    await expect(lower(name)).toHaveAttribute("aria-pressed", "false");
+  }
+  await lower("FastAPI").click();
+  await root.getByRole("button", { name: "Applied AI", exact: true }).click();
+  await expect(node("FastAPI")).toHaveAttribute("aria-pressed", "false");
+  await lower("RAG & Evidence").click();
+  await root.getByRole("button", { name: "Clear selection" }).click();
+  await expect(edges).toHaveCount(0);
+});
 
-    await expect(page.getByTestId("intelligence-core-fallback")).toBeVisible();
-    await expect(page.locator("h1")).toBeVisible();
-  });
+test("project routes, layers, image galleries, workflow and sequential links", async ({
+  page,
+}) => {
+  test.setTimeout(65000);
+  for (const [i, p] of PROJECTS.entries()) {
+    await start(page, "/projects/" + p.slug);
+    await page.reload();
+    await expect(page.locator("h1")).toHaveText(p.title);
+    await expect(page.locator("link[rel=canonical]")).toHaveAttribute(
+      "href",
+      new RegExp("/projects/" + p.slug + "$"),
+    );
+    await fit(page);
+    await snap(page, "case-" + i + "-hero");
+    if (!i) {
+      const layers = page.locator(".architecture-map button");
+      await expect(layers).toHaveCount(7);
+      const messages = new Set();
+      for (const l of await layers.all()) {
+        await l.click();
+        messages.add(await page.locator(".flow-pair").innerText());
+      }
+      expect(messages.size).toBe(7);
+      await chapter(page, "system", -68);
+      await snap(page, "case-0-architecture");
+    }
+    if (i === 1) {
+      await chapter(page, "pipeline", -68);
+      await snap(page, "case-1-pipeline");
+    }
+    if (i === 2) {
+      await page.getByRole("button", { name: "Live mode" }).click();
+      await expect(page.locator(".workflow")).toContainText("Primary calendar");
+      await chapter(page, "workflow", -68);
+      await snap(page, "case-2-live");
+      await page.getByRole("button", { name: "Demo mode" }).click();
+      await expect(page.locator(".workflow")).toContainText(
+        "Simulated calendar",
+      );
+      await snap(page, "case-2-demo");
+    }
+    for (const [j, shot] of p.screenshots.entries()) {
+      await page.getByRole("tab", { name: shot.label }).click();
+      const image = page.locator(".assembled img");
+      await expect(image).toHaveAttribute("src", new RegExp(shot.src + "$"));
+      await expect
+        .poll(() =>
+          image.evaluate((el: HTMLImageElement) => [
+            el.naturalWidth,
+            el.naturalHeight,
+          ]),
+        )
+        .toEqual([shot.width, shot.height]);
+      await fit(page);
+      if (j === 0) {
+        await page
+          .locator(".assembly")
+          .evaluate((el) => el.scrollIntoView({ block: "center" }));
+        if (i === 1 && page.viewportSize()!.width > 800)
+          await chapter(page, "gallery", -68);
+        await snap(page, "case-" + i + "-gallery");
+        await page.locator(".assembly").click();
+        await expect(page.getByRole("dialog")).toBeVisible();
+        await page.getByLabel("Close image").click();
+        await expect(page.locator(".assembly")).toBeFocused();
+      }
+    }
+    if (i < 2) {
+      await page.locator(".adjacent").getByText("Next project").click();
+      await expect(page.locator("main:visible h1")).toHaveText(
+        PROJECTS[i + 1].title,
+      );
+      await expect(page.locator("main:visible h1")).toBeInViewport();
+      await page
+        .locator("main:visible .adjacent")
+        .getByText("Previous project")
+        .click();
+      await expect(page.locator("main:visible h1")).toHaveText(p.title);
+    }
+  }
+});
+
+test("reduced motion keeps all projects in flow and settings keyboard accessible", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await start(page);
+  await expect(page.getByTestId("intelligence-core-fallback")).toBeVisible();
+  await expect(page.locator("canvas")).toHaveCount(0);
+  await page.getByRole("link", { name: "Explore my work" }).click();
+  await snap(page, "reduced");
+  await expect(page.locator(".work-controls")).toBeHidden();
+  for (const link of await page.locator("#work article a").all()) {
+    await link.evaluate((e) => e.scrollIntoView({ block: "center" }));
+    await reachable(link);
+  }
+  await page.locator("#flagship [role=tab]").last().click();
+  await expect(page.locator(".assembled img")).toHaveAttribute(
+    "src",
+    /settings/,
+  );
+  const settings = page.getByLabel("Graphics quality and motion preferences");
+  await settings.click();
+  await page.getByRole("button", { name: "lite", exact: true }).click();
+  await page.keyboard.press("Escape");
+  await expect(settings).toBeFocused();
+});
+test("skip and in-page links move the keyboard reading position", async ({
+  page,
+  isMobile,
+}) => {
+  await start(page);
+  await page.keyboard.press("Tab");
+  await expect(page.locator(".skip-link")).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("main")).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(
+    page.getByRole("link", { name: "Explore my work" }),
+  ).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#work")).toBeFocused();
+  await expect(page.locator("#works-heading")).toBeInViewport();
+  await page.keyboard.press("Tab");
+  await expect(
+    page.locator(
+      isMobile
+        ? "#work article:first-child a.primary"
+        : ".work-controls button:first-child",
+    ),
+  ).toBeFocused();
+  if (isMobile)
+    await page.getByRole("button", { name: "Open navigation menu" }).click();
+  await page
+    .locator("header nav:visible")
+    .getByRole("link", { name: "Contact", exact: true })
+    .press("Enter");
+  await expect(page.locator("#future")).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(
+    page.locator("#future").getByRole("link", { name: "GitHub" }),
+  ).toBeFocused();
 });

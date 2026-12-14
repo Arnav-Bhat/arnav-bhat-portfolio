@@ -1,13 +1,20 @@
 import { describe, expect, it } from "vitest";
 import { OWNER } from "@/content/owner";
-import { PROJECTS, getProjectBySlug } from "@/content/projects";
+import { trackIndex } from "@/lib/scroll-store";
+import {
+  PROJECTS,
+  getProjectBySlug,
+  KIP_ARCHITECTURE_LAYERS,
+} from "@/content/projects";
 import { NETWORK_EDGES, NETWORK_NODES } from "@/content/network";
 import { CREDENTIALS, JOURNEY_MILESTONES } from "@/content/journey";
 
 describe("Owner & Profile Integrity", () => {
   it("uses authoritative GitHub and LinkedIn URLs without deprecated username", () => {
     expect(OWNER.links.github).toBe("https://github.com/Arnav-Bhat");
-    expect(OWNER.links.linkedin).toBe("https://www.linkedin.com/in/arnav-bhat-ai/");
+    expect(OWNER.links.linkedin).toBe(
+      "https://www.linkedin.com/in/arnav-bhat-ai/",
+    );
     expect(JSON.stringify(OWNER)).not.toContain("ArnavLegends");
     expect(JSON.stringify(PROJECTS)).not.toContain("ArnavLegends");
   });
@@ -61,4 +68,34 @@ describe("Journey & Credentials Integrity", () => {
     expect(orgs.some((o) => o.includes("TSDW"))).toBe(true);
     expect(CREDENTIALS.length).toBe(4);
   });
+});
+
+it("uses one numbered project order, with live links only for hosted work", () => {
+  expect(PROJECTS.map((p) => p.title)).toEqual([
+    "Knowledge Intelligence Platform",
+    "Housing Intelligence Platform",
+    "DeskPilot",
+  ]);
+  expect(PROJECTS.map((p) => p.code.slice(0, 2))).toEqual(["01", "02", "03"]);
+  expect(PROJECTS.map((p) => p.liveUrl)).toEqual([
+    OWNER.links.kipLive,
+    OWNER.links.housingLive,
+    undefined,
+  ]);
+  expect(PROJECTS[0].metrics[0].value).not.toContain("/");
+  expect(KIP_ARCHITECTURE_LAYERS).toHaveLength(7);
+  for (const attr of ["input", "output", "responsibility"] as const)
+    expect(new Set(KIP_ARCHITECTURE_LAYERS.map((l) => l[attr])).size).toBe(7);
+});
+it("selects the same reading intervals in either scroll direction", () => {
+  expect(
+    [-1, 0, 0.24, 0.25, 0.5, 0.749, 0.75, 1, 2, 0.5, 0].map((p) =>
+      trackIndex(p, 3),
+    ),
+  ).toEqual([0, 0, 0, 1, 1, 1, 2, 2, 2, 1, 0]);
+});
+it("avoids time-sensitive claims about the Student Partner programme", () => {
+  expect(JSON.stringify(JOURNEY_MILESTONES)).not.toMatch(
+    /Upcoming|scheduled to commence/i,
+  );
 });
