@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { PortfolioLink } from "@/components/navigation/PortfolioLink";
 import { ArrowUp, ArrowUpRight, FileText, Mail } from "lucide-react";
 import { GitHubIcon, LinkedInIcon } from "@/components/brand/SocialIcons";
 import { OWNER } from "@/content/owner";
@@ -88,7 +88,7 @@ export function FutureChapter() {
           {/* Direct Case Studies Bar */}
           <div className="mt-12 grid gap-3 text-left sm:grid-cols-3">
             {PROJECTS.map((proj) => (
-              <Link
+              <PortfolioLink
                 key={proj.slug}
                 href={`/projects/${proj.slug}`}
                 className="group rounded-xl border border-[#263449] bg-[#0B1220]/90 p-4 transition-colors hover:border-[#67E8F9]/60"
@@ -102,7 +102,7 @@ export function FutureChapter() {
                     →
                   </span>
                 </div>
-              </Link>
+              </PortfolioLink>
             ))}
           </div>
         </div>
@@ -125,28 +125,28 @@ export function FutureChapter() {
             aria-label="Footer navigation"
             className="flex flex-wrap items-center gap-5 text-xs text-[#CBD5E1]"
           >
-            <a href="#origin" className="hover:text-[#67E8F9]">
+            <PortfolioLink href="#origin" className="hover:text-[#67E8F9]">
               Origin
-            </a>
-            <a href="#engineer" className="hover:text-[#67E8F9]">
+            </PortfolioLink>
+            <PortfolioLink href="#engineer" className="hover:text-[#67E8F9]">
               About
-            </a>
-            <a href="#flagship" className="hover:text-[#67E8F9]">
+            </PortfolioLink>
+            <PortfolioLink href="#flagship" className="hover:text-[#67E8F9]">
               KIP
-            </a>
-            <a href="#work" className="hover:text-[#67E8F9]">
+            </PortfolioLink>
+            <PortfolioLink href="#work" className="hover:text-[#67E8F9]">
               Work
-            </a>
-            <a href="#journey" className="hover:text-[#67E8F9]">
+            </PortfolioLink>
+            <PortfolioLink href="#journey" className="hover:text-[#67E8F9]">
               Journey
-            </a>
-            <a
+            </PortfolioLink>
+            <PortfolioLink
               href="#origin"
               className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[#263449] bg-[#0B1220] px-3 py-1.5 font-[family-name:var(--font-mono)] text-[11px] text-[#67E8F9] transition-colors hover:border-[#67E8F9]"
             >
               <span>Back to top</span>
               <ArrowUp className="h-3.5 w-3.5" />
-            </a>
+            </PortfolioLink>
           </nav>
         </footer>
       </div>

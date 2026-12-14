@@ -1,3 +1,4 @@
+import { PortfolioLink } from "@/components/navigation/PortfolioLink";
 import { ArrowDownRight } from "lucide-react";
 import { OWNER } from "@/content/owner";
 
@@ -21,9 +22,9 @@ export function EngineerChapter() {
               {p}
             </p>
           ))}
-          <a className="editorial-link" href="#flagship">
+          <PortfolioLink className="editorial-link" href="#flagship">
             Inside my document workspace <ArrowDownRight size={18} />
-          </a>
+          </PortfolioLink>
         </div>
       </div>
     </section>

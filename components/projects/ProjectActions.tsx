@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { PortfolioLink } from "@/components/navigation/PortfolioLink";
 import { ArrowUpRight, ArrowRight } from "lucide-react";
 import type { ProjectStudy } from "@/content/projects";
 import { GitHubIcon } from "@/components/brand/SocialIcons";
@@ -13,9 +13,12 @@ export function ProjectActions({
   return (
     <div className="actions">
       {!study && (
-        <Link className="action primary" href={"/projects/" + project.slug}>
+        <PortfolioLink
+          className="action primary"
+          href={"/projects/" + project.slug}
+        >
           Case study <ArrowRight size={16} />
-        </Link>
+        </PortfolioLink>
       )}
       <a
         className={study ? "action primary" : "action"}

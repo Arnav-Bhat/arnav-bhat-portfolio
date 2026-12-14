@@ -70,7 +70,14 @@ export function WorksChapter() {
                 <button
                   key={p.slug}
                   data-project={p.slug}
-                  aria-label={"Show " + p.title}
+                  aria-label={
+                    "Show " +
+                    p.code.slice(0, 2) +
+                    " " +
+                    p.shortTitle.split(" ")[0] +
+                    " · " +
+                    p.title
+                  }
                   aria-pressed={index === i}
                   onClick={() => go(i)}
                 >

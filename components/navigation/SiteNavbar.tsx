@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import { PortfolioLink } from "@/components/navigation/PortfolioLink";
 import { ChevronDown, Menu, SlidersHorizontal, X } from "lucide-react";
 import { ABMonogram } from "@/components/brand/ABMonogram";
 import { OWNER } from "@/content/owner";
@@ -58,7 +58,7 @@ export function SiteNavbar({ isHomePage = true }: { isHomePage?: boolean }) {
     };
   }, [open, close]);
   const mainLinks = links.map(([label, id]) => (
-    <a
+    <PortfolioLink
       key={id}
       className="editorial-link"
       onClick={dismiss}
@@ -66,17 +66,17 @@ export function SiteNavbar({ isHomePage = true }: { isHomePage?: boolean }) {
       href={(isHomePage ? "" : "/") + "#" + id}
     >
       {label}
-    </a>
+    </PortfolioLink>
   ));
   const projects = PROJECTS.map((p) => (
-    <Link key={p.slug} href={"/projects/" + p.slug} onClick={dismiss}>
+    <PortfolioLink key={p.slug} href={"/projects/" + p.slug} onClick={dismiss}>
       {p.title}
-    </Link>
+    </PortfolioLink>
   ));
   return (
     <header ref={bar} className="site-header">
       <div className="wrap nav-line">
-        <a
+        <PortfolioLink
           className="identity-mark"
           href={isHomePage ? "#origin" : "/"}
           onClick={dismiss}
@@ -86,7 +86,7 @@ export function SiteNavbar({ isHomePage = true }: { isHomePage?: boolean }) {
             {OWNER.name}
             <small>Intelligence in motion</small>
           </span>
-        </a>
+        </PortfolioLink>
         <nav aria-label="Primary navigation" className="main-nav">
           {mainLinks}
           <div className="relative">

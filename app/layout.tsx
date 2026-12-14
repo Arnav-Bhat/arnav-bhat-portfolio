@@ -1,3 +1,4 @@
+import { PortfolioLink } from "@/components/navigation/PortfolioLink";
 import { siteUrl } from "@/lib/site";
 import type { Metadata, Viewport } from "next";
 import { Geist_Mono, Inter, Space_Grotesk } from "next/font/google";
@@ -98,9 +99,9 @@ export default function RootLayout({
       className={`${spaceGrotesk.variable} ${inter.variable} ${geistMono.variable}`}
     >
       <body className="min-h-screen bg-[#05070B] text-[#F8FAFC] selection:bg-[#67E8F9]/25 selection:text-[#F8FAFC]">
-        <a href="#main-content" className="skip-link">
+        <PortfolioLink href="#main-content" className="skip-link">
           Skip to main content
-        </a>
+        </PortfolioLink>
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(personJsonLd) }}

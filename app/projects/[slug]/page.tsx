@@ -76,7 +76,6 @@ async function Study({ params }: PageProps) {
     name: project.title,
     description: project.tagline,
 
-    operatingSystem: "Cross-platform",
     author: {
       "@type": "Person",
       name: OWNER.name,

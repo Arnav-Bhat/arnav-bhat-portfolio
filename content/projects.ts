@@ -73,7 +73,7 @@ export const KIP_ARCHITECTURE_LAYERS: readonly ArchitectureLayer[] = [
     responsibility:
       "Presents workspace sessions, durable chat threads, citation inspection, bounded workflow traces, ingestion queues, and structured charts through one unified web interface.",
     verifiedDetail:
-      "Replaced Streamlit as the reference UI in KIP v2.0.0. verified across six Chrome production-browser scenarios against isolated storage.",
+      "The React client replaced Streamlit in KIP v2.0.0. Six Chrome scenarios tested it against isolated storage.",
   },
   {
     id: "api",
@@ -109,7 +109,7 @@ export const KIP_ARCHITECTURE_LAYERS: readonly ArchitectureLayer[] = [
     responsibility:
       "Retains raw bytes, extracts text with page/slide/row locators across PDF, DOCX, PPTX, CSV/TSV/XLSX, JSON, TXT, and Markdown, and publishes index generations atomically.",
     verifiedDetail:
-      "Replacement keeps the prior searchable generation live until staging succeeds. retriable jobs can resume from SQLite checkpoints.",
+      "Replacement keeps the prior searchable generation live until staging succeeds. Retriable jobs can resume from SQLite checkpoints.",
   },
   {
     id: "intelligence",
@@ -181,7 +181,7 @@ export const KIP_ARCHITECTURE_LAYERS: readonly ArchitectureLayer[] = [
     responsibility:
       "Links claims to retrieved passages and runs deterministic tabular operations directly on retained CSV, TSV, and XLSX files without executing spreadsheet formulas or model-written code.",
     verifiedDetail:
-      "Citation reference validation checks linkage to supplied evidence. semantic correctness still requires human review of the cited passage.",
+      "Citation reference validation checks linkage to supplied evidence. Semantic correctness still requires human review of the cited passage.",
   },
 ];
 
@@ -371,8 +371,8 @@ export const PROJECTS: readonly ProjectStudy[] = [
     ],
     screenshots: KIP_SCREENSHOTS,
     limitations: [
-      "Citation reference validation verifies linkage to supplied passages. it does not prove semantic factual accuracy of generated claims.",
-      "Single-host SQLite and in-process LRU/executor model targets bounded deployments. full extended-scale (250 MiB / 10 GiB) vector ingestion remains unverified.",
+      "Citation reference validation verifies linkage to supplied passages. It does not prove semantic factual accuracy of generated claims.",
+      "The SQLite database and in-process cache run on a single host. Extended-scale (250 MiB / 10 GiB) vector ingestion remains unverified.",
       "The public demo depends on provider quotas. Local files can disappear when the free Render instance restarts.",
       "Independent-corpus generalization and comprehensive multilingual retrieval evaluation remain open.",
     ],
@@ -499,7 +499,7 @@ export const PROJECTS: readonly ProjectStudy[] = [
     ],
     screenshots: [],
     limitations: [
-      "Google integration tests in the repository use a fake adapter. live OAuth and calendar writes require user-supplied credentials.",
+      "Google integration tests in the repository use a fake adapter. Live OAuth and calendar writes require user-supplied credentials.",
       "The SQLite store targets one user and one worker. It lacks encryption at rest and tenant isolation. A second calendar client could still book a slot after the availability check.",
     ],
     lessonsLearned: [

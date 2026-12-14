@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { PortfolioLink } from "@/components/navigation/PortfolioLink";
 import { useState } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { PROJECTS } from "@/content/projects";
@@ -160,13 +160,13 @@ export function ArchitectureChapter() {
           <div key={p.name} className="reveal">
             <h3>{p.question}</h3>
             <p>{p.example}</p>
-            <Link
+            <PortfolioLink
               href={"/projects/" + p.project.slug}
               className="editorial-link"
             >
               {p.project.title}
               <ArrowUpRight size={17} />
-            </Link>
+            </PortfolioLink>
           </div>
         </div>
       </div>

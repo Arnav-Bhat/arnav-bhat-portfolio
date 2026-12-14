@@ -101,10 +101,33 @@ export function ExperienceProvider({
     (motionPreference === "system" && systemReducedMotion);
 
   useEffect(() => {
-    document.documentElement.dataset.motion = prefersReducedMotion
-      ? "reduced"
-      : "standard";
-  }, [prefersReducedMotion]);
+    // During hydration the server snapshot may differ from the OS.
+    if (
+      motionPreference === "system" &&
+      getReducedMotionSnapshot() !== prefersReducedMotion
+    )
+      return;
+    const root = document.documentElement;
+    const initial = !root.dataset.motion;
+    root.dataset.motion = prefersReducedMotion ? "reduced" : "standard";
+    // A reload can restore the fragment against the server's stacked gallery.
+    // Align it once after the final layout, leaving Back/Forward restoration alone.
+    if (
+      initial &&
+      location.hash &&
+      !prefersReducedMotion &&
+      performance
+        .getEntriesByType("navigation")
+        .some(
+          (entry) =>
+            (entry as PerformanceNavigationTiming).type !== "back_forward",
+        )
+    ) {
+      document
+        .getElementById(location.hash.slice(1))
+        ?.scrollIntoView({ block: "start" });
+    }
+  }, [motionPreference, prefersReducedMotion]);
 
   const resolvedTier: QualityTier = useMemo(() => {
     if (!webglSupported || webglFailed) return "lite";

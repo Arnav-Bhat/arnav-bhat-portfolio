@@ -1,6 +1,6 @@
 "use client";
 
-import { Component, useState, type ReactNode } from "react";
+import { Component, useEffect, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import { useExperiencePreferences } from "@/hooks/useExperiencePreferences";
 
@@ -26,6 +26,22 @@ export function IntelligenceCanvas() {
     useExperiencePreferences();
   const [ready, setReady] = useState(false);
   const lite = resolvedTier === "lite";
+  const [canRender, setCanRender] = useState(false);
+  useEffect(() => {
+    if (lite || canRender) return;
+    // Avoid importing the renderer or letting it throw on unsupported devices.
+    const check = requestAnimationFrame(() => {
+      try {
+        const context = document.createElement("canvas").getContext("webgl2");
+        if (!context) return markWebglFailed();
+        context.getExtension("WEBGL_lose_context")?.loseContext();
+        setCanRender(true);
+      } catch {
+        markWebglFailed();
+      }
+    });
+    return () => cancelAnimationFrame(check);
+  }, [lite, canRender, markWebglFailed]);
   const visible = activeChapter < 3 || activeChapter >= 6;
   return (
     <div
@@ -104,7 +120,7 @@ export function IntelligenceCanvas() {
           </g>
         </svg>
       </div>
-      {!lite && (
+      {!lite && canRender && (
         <SceneBoundary onFailure={markWebglFailed}>
           <Scene visible={visible} onReady={setReady} />
         </SceneBoundary>

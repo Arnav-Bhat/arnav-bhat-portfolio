@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import Link from "next/link";
+import { PortfolioLink } from "@/components/navigation/PortfolioLink";
 import { ArrowRight } from "lucide-react";
 import {
   CLUSTER_META,
@@ -149,7 +149,7 @@ export function NetworkChapter() {
               <text
                 x="765"
                 y="42"
-                fill="#6366F1"
+                fill="#a5b4fc"
                 fontSize="11"
                 fontFamily="monospace"
                 opacity="0.8"
@@ -157,8 +157,8 @@ export function NetworkChapter() {
                 ENGINEERING
               </text>
               <text
-                x="418"
-                y="540"
+                x="460"
+                y="546"
                 fill="#22D3EE"
                 fontSize="11"
                 fontFamily="monospace"
@@ -306,13 +306,13 @@ export function NetworkChapter() {
                 </p>
 
                 {focusNode.href && (
-                  <Link
+                  <PortfolioLink
                     href={focusNode.href}
                     className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-[#67E8F9] px-3.5 py-2 text-xs font-semibold text-[#05070B] hover:bg-[#22D3EE]"
                   >
                     <span>Open Case Study</span>
                     <ArrowRight className="h-3.5 w-3.5" />
-                  </Link>
+                  </PortfolioLink>
                 )}
 
                 <div className="mt-6 border-t border-[#263449] pt-4">

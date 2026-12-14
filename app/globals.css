@@ -722,6 +722,7 @@ button:active,
   opacity: 1 !important;
 }
 [data-inspecting] .assembly {
+  transition: transform 0.28s var(--ease);
   transform: none !important;
 }
 .image-error {
@@ -809,7 +810,7 @@ html:has(dialog[open]) {
   margin-left: auto;
   flex: none;
 }
-.principle-example svg {
+.principle-example > svg {
   width: 100%;
   max-height: 17rem;
 }
@@ -965,7 +966,7 @@ html:has(dialog[open]) {
 
 /* A sticky stage has a bounded reading area and uses only native scroll. */
 @media (min-width: 64rem) and (min-height: 43rem) and (scripting: enabled) {
-  html:not([data-motion="reduced"]) {
+  html[data-motion="standard"] {
     #flagship,
     #work {
       scroll-margin-top: -68px;

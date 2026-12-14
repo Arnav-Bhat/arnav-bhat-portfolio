@@ -1,4 +1,5 @@
 "use client";
+import { PortfolioLink } from "@/components/navigation/PortfolioLink";
 
 import React, { useRef } from "react";
 
@@ -71,7 +72,7 @@ export function MagneticAction(props: MagneticActionProps) {
       );
     }
     return (
-      <a
+      <PortfolioLink
         ref={ref as React.RefObject<HTMLAnchorElement>}
         href={props.href}
         className={classes}
@@ -80,7 +81,7 @@ export function MagneticAction(props: MagneticActionProps) {
         onMouseLeave={handleMouseLeave}
       >
         {props.children}
-      </a>
+      </PortfolioLink>
     );
   }
 

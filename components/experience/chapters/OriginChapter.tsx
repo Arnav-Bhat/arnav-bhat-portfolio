@@ -1,3 +1,4 @@
+import { PortfolioLink } from "@/components/navigation/PortfolioLink";
 import { ArrowDown, ArrowUpRight } from "lucide-react";
 import { GitHubIcon, LinkedInIcon } from "@/components/brand/SocialIcons";
 import { MagneticAction } from "@/components/ui/MagneticButton";
@@ -41,12 +42,12 @@ export function OriginChapter() {
             </MagneticAction>
           </div>
         </div>
-        <a href="#engineer" className="scroll-cue">
+        <PortfolioLink href="#engineer" className="scroll-cue">
           <ArrowDown size={16} /> About me
-        </a>
-        <a href="#future" className="intro-contact editorial-link">
+        </PortfolioLink>
+        <PortfolioLink href="#future" className="intro-contact editorial-link">
           Get in touch <ArrowUpRight size={15} />
-        </a>
+        </PortfolioLink>
       </div>
     </section>
   );
