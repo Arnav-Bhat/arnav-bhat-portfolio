@@ -111,12 +111,11 @@ export function ExperienceProvider({
     const root = document.documentElement;
     const initial = !root.dataset.motion;
     root.dataset.motion = prefersReducedMotion ? "reduced" : "standard";
-    // A reload can restore the fragment against the server's stacked gallery.
+    // Reload can restore a pixel offset from a different viewport or gallery layout.
     // Align it once after the final layout, leaving Back/Forward restoration alone.
     if (
       initial &&
       location.hash &&
-      !prefersReducedMotion &&
       performance
         .getEntriesByType("navigation")
         .some(

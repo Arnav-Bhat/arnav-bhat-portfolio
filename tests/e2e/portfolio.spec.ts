@@ -447,6 +447,38 @@ test("reduced motion keeps all projects in flow and settings keyboard accessible
   await page.keyboard.press("Escape");
   await expect(settings).toBeFocused();
 });
+test("reselecting the current chapter link after scrolling away restores its position", async ({
+  page,
+  isMobile,
+}) => {
+  for (const reducedMotion of ["no-preference", "reduce"] as const) {
+    await page.emulateMedia({ reducedMotion });
+    await start(page);
+    const chooseWork = async () => {
+      if (isMobile)
+        await page
+          .getByRole("button", { name: "Open navigation menu" })
+          .click();
+      await page
+        .locator("header nav:visible")
+        .getByRole("link", { name: "Work", exact: true })
+        .click();
+      await expect(page.locator("#work")).toBeFocused();
+      await expect(page.locator("#works-heading")).toBeInViewport();
+    };
+    await chooseWork();
+    await chapter(page, "future");
+    await expect(page.locator("#future-heading")).toBeInViewport();
+    await expect(page).toHaveURL(/#work$/);
+    await chooseWork();
+    await chapter(page, "journey");
+    await page.reload();
+    await expect(page.locator("#works-heading")).toBeInViewport();
+    await page.goBack();
+    await expect(page).toHaveURL(/\/$/);
+  }
+});
+
 test("skip and in-page links move the keyboard reading position", async ({
   page,
   isMobile,

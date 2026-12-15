@@ -9,7 +9,9 @@ type PortfolioLinkProps = Omit<
 > & { href: string };
 
 export function PortfolioLink({ href, ...props }: PortfolioLinkProps) {
-  function navigate() {
+  const navigate: NonNullable<ComponentProps<typeof Link>["onNavigate"]> = (
+    event,
+  ) => {
     if (href.startsWith("#")) {
       // Next scrolls to the fragment. Move the keyboard reading position too.
       // A cached route can have another, hidden main element.
@@ -19,6 +21,12 @@ export function PortfolioLink({ href, ...props }: PortfolioLinkProps) {
       if (target) {
         target.tabIndex = -1;
         target.focus({ preventScroll: true });
+        // An unchanged URL skips the router's fragment scroll. Revisit the
+        // target directly without adding another entry to browser history.
+        if (location.hash === href) {
+          event.preventDefault();
+          target.scrollIntoView({ block: "start" });
+        }
       }
     } else if (
       location.pathname === "/" &&
@@ -32,6 +40,6 @@ export function PortfolioLink({ href, ...props }: PortfolioLinkProps) {
         location.pathname + location.search,
       );
     }
-  }
+  };
   return <Link {...props} href={href} onNavigate={navigate} />;
 }
