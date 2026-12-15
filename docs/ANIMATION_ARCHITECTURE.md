@@ -1,29 +1,22 @@
-# Animation & WebGL Architecture
+# Motion and rendering
 
-## Single-Canvas Shared Scene (`IntelligenceCanvas.tsx`)
-Instead of spawning multiple competing WebGL contexts, the portfolio runs one persistent React Three Fiber `<Canvas>` behind the DOM scroll narrative (`components/scenes/IntelligenceCanvas.tsx`).
+## Ownership
 
-### State Synchronization (`lib/scroll-store.ts`)
-GSAP `ScrollTrigger` writes normalized chapter progresses (`originProgress`, `engineerProgress`, `flagshipProgress`, `architectureProgress`, `worksProgress`, `networkProgress`, `journeyProgress`, `futureProgress`) into a mutable `scrollState` object. The Three.js `useFrame` loop reads `scrollState` directly at 60 FPS with **zero React `setState` calls per frame**.
+[MotionOrchestrator](../components/experience/MotionOrchestrator.tsx) measures sections on resize, ResizeObserver updates and page restoration. A passive listener coalesces scroll changes into one animation frame. Camera values live in [scrollState](../lib/scroll-store.ts). React receives discrete chapter and gallery changes. Native scrolling owns wheel, keyboard and touch. The previous Lenis integration is inactive.
 
-### Smooth Scrolling (`MotionOrchestrator.tsx`)
-When `prefers-reduced-motion` is inactive, `Lenis` normalizes wheel deltas and synchronizes with `gsap.ticker` (`lagSmoothing(0)`) and `ScrollTrigger.update`. When Reduced Motion is active (via OS setting or the navbar preference toggle), Lenis and ScrollTrigger pins are completely disabled.
+[Timelines](../components/experience/timelines.ts) load only on a motion-enabled wide and tall viewport. A GSAP context owns the intro drift, engineer text, assembly and timeline strokes. Revert cleans up on unmount or mode change. No JS pin spacers determine document height. When changing breakpoints, update both the CSS and the media query in the orchestrator.
 
-## Adaptive Quality Tiers & Fallbacks (`hooks/useExperiencePreferences.tsx`)
-| Tier | Max DPR | Particle Count | Optical Material | Trigger |
-|---|---|---|---|---|
-| `high` | 1.75 | 840 | `MeshPhysicalMaterial` | Desktop > 4 cores & > 4 GB RAM |
-| `balanced` | 1.25 | 360 | `MeshBasicMaterial` | Mobile / <= 4 cores / sustained > 26ms frames |
-| `lite` | 1.0 | 0 (SVG/CSS) | Static SVG/CSS backdrop | Reduced Motion, WebGL failure, or sustained > 42ms frames |
+## Interaction boundaries
 
-A sustained frame-time monitor applies hysteresis (45 slow frames at >26ms for `high -> balanced`, 60 slow frames at >42ms for `balanced -> lite`, with a 5-second cooldown) so quality never oscillates.
+- The flagship uses seven clipped samples of one genuine overview in a shared perspective container. Translation and rotation converge before the underlying image takes over. Reverse scrolling scrubs the same sequence. Selecting a tab or opening the dialog settles the inspector and preserves the chosen module as the reader scrolls back. The assembly replays on a fresh visit. Image dimensions and the frame stay independent of module selection.
+- In [WorksChapter](../components/experience/chapters/WorksChapter.tsx), the sticky stage reads native travel between its top and bottom minus the viewport. The nearest of three project positions wins. The first and last quarters show KIP and DeskPilot. The middle half shows Housing. Controls write a position inside the corresponding interval. Inactive panels are inert. A focused link leaving view hands focus to the active selector. The stacked layout clears the transform and inert states.
+- [PortfolioLink](../components/navigation/PortfolioLink.tsx) hands keyboard focus to visible same-page targets. Repeating the current fragment scrolls the target back into view without duplicating history. Leaving the homepage for a project removes a stale fragment from the current history entry so Back restores the precise scroll offset. An explicit All work link returns to the beginning of Work. The preference provider realigns the initial fragment in either motion mode and leaves browser history restoration alone.
+- [NetworkChapter](../components/experience/chapters/NetworkChapter.tsx) keeps separate preview, selection and filter values. Mouse hover temporarily changes edges. It never changes the selected panel. A click, Enter or Space toggles the selection. Another choice replaces it. Empty space, Escape, Clear selection and incompatible filters reset it. SVG keyboard focus uses a dashed circle. The HTML list shares the selection and connection evidence.
 
-## Chapter Choreography Summary
-1. **CH.01 The Origin**: Desktop brief pin (`+=75%`); camera dollies in while the 6 articulated titanium blades separate to reveal internal luminous connection bridges.
-2. **CH.02 The Engineer**: Particles morph from spherical orbit into a structured orthogonal lattice (`uGridMorph`); editorial blocks reveal via `ScrollTrigger` + SVG structural path drawing.
-3. **CH.03 The Flagship (Signature Sequence)**: Desktop pin (`+=145%`); KIP's sidebar, header, KPI cards, chart, and document list fly in from staggered Z/X/Y spatial vectors into perspective alignment, pulse at lock-in, and cross-dissolve into the genuine `overview.webp` release capture.
-4. **CH.04 Beneath the Interface**: Seven verified KIP architectural layers separate vertically with animated SVG data-flow pulses and interactive layer inspection.
-5. **CH.05 Selected Works**: Desktop horizontal exhibition track driven by vertical scroll (`min-width: 1024px`) and natural vertical stack on mobile, paired with an animated XGBoost scatter-to-curve SVG and DeskPilot's interactive workflow diagram.
-6. **CH.06 The Intelligence Network**: Interactive vector graph with hover/focus edge illumination and accessible HTML cluster cards.
-7. **CH.07 The Journey**: Scroll-drawn SVG timeline spine illuminating chronological education, internship, and extracurricular milestones.
-8. **CH.08 The Future**: WebGL core blades and orbital particles reconverge back to center (`uConvergence`) above the closing call to action.
+## Graphics
+
+The homepage renders an SVG orbit immediately. Automatic mode starts with that lighter view on coarse or narrow displays. On larger screens with WebGL 2, the scene loads asynchronously. The renderer stops drawing during the approach, work and network chapters and while the document is hidden. Case pages do not mount their own scene. The Next.js route cache may retain a hidden tree with its effects deactivated.
+
+High caps pixel ratio at 1.5 and uses 840 particles. Balanced caps it at 1.1 and uses 360 particles. Devices reporting at most four cores or 4 GB start at Balanced on desktop. Frame intervals above 26 ms accumulate toward 45 slow frames on High. Above 42 ms, 60 slow frames on Balanced trigger Lite. Faster samples reduce the counters. Pauses above 250 ms are ignored and a five-second cooldown separates changes. Manual quality is session-local. Reduced motion takes priority. Unsupported WebGL, renderer failure and context loss leave the SVG and HTML usable.
+
+The scene reuses vectors, geometries and typed buffers. The shader particle attributes are deterministic. Expensive full-screen post-processing is absent. R3F owns mounted scene objects, explicit geometric resources are disposed and listeners are removed on teardown. See [performance](PERFORMANCE_REPORT.md) for the practical limits of software rendering.
